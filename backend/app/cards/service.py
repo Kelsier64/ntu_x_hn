@@ -6,10 +6,12 @@ from uuid import uuid4
 
 from app import guard, schemas as s
 from app.core import bank, clock
+from app.cases import service as cases
 
 from . import display, storage
 from .context import (
-    GuardInputs, build_context as build_context, find_release, proposal_version, save_guard_inputs, source_account_id,
+    GuardInputs, build_context as build_context, find_release, load_guard_inputs, proposal_version,
+    save_guard_inputs, source_account_id,
 )
 
 CONFIRM_TTL = timedelta(minutes=15)
@@ -77,48 +79,9 @@ def audit_decision(conn, customer_id, actor, action, card, ctx):
     })
 
 
-def open_or_merge_case(conn, hold: s.Hold, card: s.Card, ctx: s.GuardContext) -> s.Case:
-    decision = card.guard
-    case = bank.get_case(conn, hold.case_id, customer_id=hold.customer_id) if hold.case_id else None
-    labels = {
-        "login": "登入網路銀行", "limit_raised": "調高每日轉帳限額", "payee_added": "新增約定帳戶",
-        "transfer": "完成轉帳", "bill_paid": "完成繳費", "hold_created": "建立交易暫緩",
-        "hold_released": "行員核實後授權放行", "card_cancelled": "取消交易", "predeclared": "完成轉帳報備",
-    }
-    timeline = [
-        s.TimelineItem(at=event.at, kind=event.type, text=labels[event.type])
-        for event in ctx.events if event.at <= ctx.now and event.type in labels
-    ]
-    timeline.append(s.TimelineItem(at=ctx.now, kind="hold_created", text="這筆轉帳需要行員協助核實"))
-    timeline = sorted(
-        {(item.at, item.kind, item.text): item for item in [*(case.timeline if case else []), *timeline]}.values(),
-        key=lambda item: item.at,
-    )
-    reasons = {reason.code: reason for reason in [*(case.reasons if case else []), *decision.reasons]}
-    first = next(
-        (reason.text for reason in decision.reasons if reason.code.startswith(("R11:", "R12", "R04", "R07:high"))),
-        next((reason.text for reason in decision.reasons if reason.points > 0), "請協助確認這筆轉帳。"),
-    )
-    payee = bank.get_payee(conn, hold.customer_id, ctx.payee.payee_id) if ctx.payee else None
-    record = s.Case(
-        id=case.id if case else uuid4().hex, customer_id=hold.customer_id, customer_name=ctx.customer.name,
-        hold_ids=list(dict.fromkeys([*(case.hold_ids if case else []), hold.id])),
-        payee={
-            "nickname": payee["nickname"], "account_masked": f"{payee['bank_code']}-****-{payee['account_no'][-4:]}",
-            "verified_name": ctx.payee.verified_name, "holder_type": ctx.payee.holder_type,
-            "added_at": ctx.payee.added_at,
-        } if payee else None,
-        release_policy=hold.release_policy, earliest_reeval_at=hold.earliest_reeval_at,
-        priority="urgent" if decision.decision == "reject" or (case and case.priority == "urgent") else "high",
-        status=case.status if case and case.status != "released" else "open",
-        headline=f"暫緩中，請行員協助核實：{first}", proposal=card.proposal,
-        score=decision.score, reasons=list(reasons.values()), timeline=timeline,
-        suggested_questions=[question.text for question in guard.select_questions(decision, ctx)],
-        conversation=bank.list_messages(conn, hold.customer_id), feedback=case.feedback if case else None,
-        created_at=case.created_at if case else ctx.now, updated_at=ctx.now,
-    )
-    bank.save_case(conn, record, payee_key=hold.payee_key)
-    return record
+def open_case(conn, hold, card, ctx, *, actor):
+    questions = [question.text for question in guard.select_questions(card.guard, ctx)]
+    hold.case_id = cases.open_or_merge_case(conn, hold, card, ctx, questions, actor=actor)
 
 
 def hold_cards(conn, customer_id: str, card: s.Card) -> list[s.Card]:
@@ -158,7 +121,7 @@ def _existing_hold(conn, proposal, ctx, decision):
     return None
 
 
-def create_hold_cards(conn, card: s.Card, ctx: s.GuardContext, inputs: GuardInputs) -> list[s.Card]:
+def create_hold_cards(conn, card: s.Card, ctx: s.GuardContext, inputs: GuardInputs, *, actor) -> list[s.Card]:
     customer_id = ctx.customer.customer_id
     decision = card.guard
     hold = _existing_hold(conn, card.proposal, ctx, decision)
@@ -177,7 +140,7 @@ def create_hold_cards(conn, card: s.Card, ctx: s.GuardContext, inputs: GuardInpu
         hold.status = "open"
 
     if hold.release_policy == "teller_only":
-        hold.case_id = open_or_merge_case(conn, hold, card, ctx).id
+        open_case(conn, hold, card, ctx, actor=actor)
     bank.save_hold(conn, hold)
     conn.execute("INSERT OR IGNORE INTO card_hold_payees VALUES (?, ?)", (hold.id, ctx.payee.payee_key))
     if created:
@@ -290,7 +253,7 @@ def propose(
         _supersede(conn, customer_id, version, actor, replaces_card_id, now)
         card = confirm_card(conn, customer_id, proposal, now, version, decision)
         if decision.decision in ("cooldown", "reject"):
-            card, _ = create_hold_cards(conn, card, ctx, inputs)
+            card, _ = create_hold_cards(conn, card, ctx, inputs, actor=actor)
         else:
             if decision.decision == "blocked":
                 card = blocked_card(card)
@@ -316,9 +279,25 @@ def confirm_card(conn, customer_id, proposal, now, version, decision, *, hold_id
     )
 
 
+def prepare_teller_confirm(conn, hold, target):
+    """Replace the waiting cards with a fresh draft for the authorized attempt."""
+    release = hold.release
+    supersede_hold_cards(conn, hold.customer_id, target)
+    draft = confirm_card(
+        conn, hold.customer_id, target.proposal, release.released_at,
+        release.proposal_version, target.guard, hold_id=hold.id,
+    )
+    draft.expires_at = release.expires_at
+    bank.save_card(conn, hold.customer_id, draft)
+    save_guard_inputs(conn, draft.id, load_guard_inputs(conn, target.id))
+
+
 def record_cancel(conn, customer_id: str, card: s.Card, now) -> None:
     if card.hold_id and (hold := bank.get_hold(conn, card.hold_id, customer_id=customer_id)):
         hold.transaction_cancelled = True
         bank.save_hold(conn, hold)
+        if hold.case_id and (case := bank.get_case(conn, hold.case_id, customer_id=customer_id)):
+            cases.record(conn, case, "customer", "card_cancelled", now, "客戶取消交易",
+                         card_id=card.id, hold_id=hold.id)
     _event(conn, customer_id, "card_cancelled", now, card_id=card.id, hold_id=card.hold_id,
            proposal_version=card.proposal_version)

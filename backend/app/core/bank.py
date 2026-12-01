@@ -30,12 +30,15 @@ def list_customers(conn: sqlite3.Connection) -> list[sqlite3.Row]:
 def set_trusted_contact(
     conn: sqlite3.Connection, customer_id: str, contact: schemas.TrustedContactProposal | None
 ) -> None:
-    result = conn.execute(
-        "UPDATE customers SET trusted_contact = ? WHERE id = ?",
-        (contact.model_dump_json() if contact else None, customer_id),
-    )
-    if result.rowcount == 0:
-        raise LookupError("customer not found")
+    value = contact.model_dump_json() if contact else None
+    with atomic(conn):
+        customer = get_customer(conn, customer_id)
+        if customer is None:
+            raise LookupError("customer not found")
+        if customer["trusted_contact"] != value:
+            conn.execute("DELETE FROM contact_notifications WHERE customer_id = ?", (customer_id,))
+            conn.execute("DELETE FROM stream_events WHERE channel = 'contact' AND recipient = ?", (customer_id,))
+            conn.execute("UPDATE customers SET trusted_contact = ? WHERE id = ?", (value, customer_id))
 
 
 def get_account(conn: sqlite3.Connection, customer_id: str, account_id: str) -> sqlite3.Row | None:

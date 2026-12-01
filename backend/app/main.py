@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sqlite3
 from contextlib import asynccontextmanager, closing
@@ -9,8 +10,10 @@ from .agent.router import router as agent_router
 from .aws import WorkshopCredentialsError
 from .config import ai_mode, load_config, project_path
 from .cards.router import router as cards_router
+from .cases.router import router as cases_router
 from .core import db, seed
 from .demo.router import router as demo_router
+from .events import router as events_router, watch_cooldowns
 from .verify.router import router as verify_router
 
 load_config()
@@ -30,7 +33,12 @@ async def lifespan(app: FastAPI):
         with conn:
             if conn.execute("SELECT 1 FROM customers LIMIT 1").fetchone() is None:
                 seed.reset(conn)
-    yield
+    worker = asyncio.create_task(watch_cooldowns())
+    try:
+        yield
+    finally:
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
 
 
 app = FastAPI(title="防詐守門網銀 Agent", lifespan=lifespan)
@@ -54,3 +62,5 @@ def health():
 app.include_router(cards_router)
 app.include_router(verify_router)
 app.include_router(demo_router)
+app.include_router(cases_router)
+app.include_router(events_router)

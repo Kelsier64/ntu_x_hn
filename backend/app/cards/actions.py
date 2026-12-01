@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from fastapi.responses import JSONResponse, Response
 
 from app import schemas as s
+from app.cases import actions as case_actions, service as cases
 from app.core import bank, clock, db
 from app.verify import service as otp
 
@@ -111,7 +112,7 @@ def process(
 
     if card.guard.decision in ("cooldown", "reject"):
         new = card.model_copy(update={"id": uuid4().hex, "created_at": now})
-        cards = service.create_hold_cards(conn, new, ctx, inputs)
+        cards = service.create_hold_cards(conn, new, ctx, inputs, actor="customer")
         card.status, card.hold_id, card.options = "held", cards[0].hold_id, []
         _transition(conn, customer_id, card, expected_status)
         if verify:
@@ -136,10 +137,24 @@ def process(
     if verify:
         _finish_otp(conn, customer_id, verify, "executed")
     if release_hold is not None:
-        release_hold.status = "released"
+        # An inherited hold may cover a previous proposal or another payee.
+        # Posting the approved version does not settle those concerns.
+        shared_payee = conn.execute(
+            "SELECT COUNT(*) FROM card_hold_payees WHERE hold_id = ?", (release_hold.id,),
+        ).fetchone()[0] > 1
+        active_other_attempt = any(
+            candidate.kind == "cooldown" and candidate.hold_id == release_hold.id
+            and candidate.proposal_version != card.proposal_version
+            for candidate in bank.list_cards(conn, customer_id, status="held")
+        )
+        if release_hold.proposal_version == card.proposal_version and not shared_payee and not active_other_attempt:
+            release_hold.status = "released"
         bank.save_hold(conn, release_hold)
         conn.execute("INSERT OR REPLACE INTO card_completed_releases VALUES (?, ?)",
                      (release_hold.id, clock.timestamp(release_hold.release.released_at)))
+        if case := case_actions.grant_case(conn, release_hold):
+            cases.record(conn, case, "customer", "teller_release_used", now, "客戶已確認，這筆轉帳已完成",
+                         hold_id=release_hold.id, card_id=card.id, transaction_id=transaction_id)
     bank.append_audit(conn, customer_id, "customer", "proposal_executed", now,
                       data={"card_id": card.id, "transaction_id": transaction_id})
     return _result(200, "executed", card, transaction_id=transaction_id)
