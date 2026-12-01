@@ -11,7 +11,7 @@ Anti-scam guard for a natural-language banking agent: the hackathon entry for NT
 
 ## Roles
 
-Codex builds most of the backend, tests and evaluation. You manage (split tasks, brief, check, merge, keep docs in sync with code, own the contract) and do the frontend visual design: the design system, card components, `/app`, `/teller` and `/contact`. People on the team label the test set, refresh AWS credentials and rehearse.
+Codex builds most of the backend, tests and evaluation. The main Claude session manages (split tasks, brief, check, merge, keep docs in sync with code, own the contract) and keeps its own context lean. Frontend work (design system, card components, `/app`, `/teller`, `/contact`, `/demo`, `/governance` layout) runs in a separate Claude session. People on the team label the test set, refresh AWS credentials and rehearse.
 
 ## Commands
 
@@ -49,7 +49,8 @@ The first row that fits wins.
 
 | Work | Goes to |
 |---|---|
-| Design discussion, the user's decisions, the contract, frontend visual design; edits cheaper to make than to brief | You, here |
+| Design discussion, the user's decisions, the contract, briefs and checks; edits cheaper to make than to brief | You, here (the main session stays lean: management only) |
+| Frontend work (visual design, pages, browser checks) | A Claude session in its own worktree (user's rule, 2026-12-02); follow-ups go to the existing frontend session |
 | A result you need this turn: a broad search, a second look at a diff | A Claude subagent (Explore for searches) |
 | A settled, self-contained task from PLAN.md: backend module, tests, evaluation, data wiring of a page, web research, review | Codex (`codex` skill) |
 | The same, when the user asks for a Claude session | A Claude session |

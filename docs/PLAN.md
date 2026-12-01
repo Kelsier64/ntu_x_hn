@@ -10,7 +10,8 @@ Claude 操控 Codex，兩者一路做下去，**只在第 1.1 節列的時間點
 | 角色 | 負責 | 不做 |
 |---|---|---|
 | **Codex**（主力） | 後端全部（帳務、守門層、卡片與確認、Agent、案件、評估）、自動化測試、資料驅動頁面的串接 | 設計決策、使用者的決定、視覺設計 |
-| **Claude Code**（管理＋前端美術） | 依本計畫自行派工給 Codex（不逐項請示）、寫 brief、檢查、合併 PR、commit 與 push；介面契約、整合測試、維持 DESIGN.md 與程式一致；前端視覺設計、元件庫、`/app`、`/teller`、`/contact` | 寫後端業務邏輯；做設計文件沒寫的使用者可見決定 |
+| **Claude Code 主 session**（管理） | 依本計畫自行派工給 Codex 與前端 session（不逐項請示）、寫 brief、檢查、合併 PR、commit 與 push；介面契約、維持 DESIGN.md 與程式一致；保持精簡 | 親自寫前端或後端功能 |
+| **Claude Code 前端 session** | 視覺設計、元件庫、`/app`、`/teller`、`/contact`、`/demo`、`/governance` 版面、瀏覽器驗證 | 寫後端業務邏輯；做設計文件沒寫的使用者可見決定 |
 | **你**（使用者與隊友） | 第 1.1 節的驗證、體驗、決策與協助；測試集標籤；簡報與排演 | — |
 
 **長期授權（2026-12-02，使用者指示）**：本計畫列出的任務，Claude 可直接交給 Codex，自行選模型、effort 與落地方式（預設直接進 main；確認端點走 PR，由 Claude 審 diff 後合併），也可自行 commit、push 與清理 Codex 建立的 worktree。計畫外的新任務、或需要改設計文件的決定，仍要先問。
