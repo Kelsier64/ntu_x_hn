@@ -1,0 +1,35 @@
+import os
+import sqlite3
+from contextlib import asynccontextmanager, closing
+
+from fastapi import FastAPI, HTTPException
+
+from .config import ai_mode, load_config, project_path
+
+load_config()
+database_path = project_path(os.getenv("SQLITE_PATH", ".cache/data/demo.sqlite3"))
+
+
+def check_database() -> None:
+    with closing(sqlite3.connect(database_path)) as connection:
+        connection.execute("SELECT 1").fetchone()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.ai_mode = ai_mode()
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    check_database()
+    yield
+
+
+app = FastAPI(title="防詐守門網銀 Agent", lifespan=lifespan)
+
+
+@app.get("/health")
+def health():
+    try:
+        check_database()
+    except sqlite3.Error as error:
+        raise HTTPException(status_code=503, detail="SQLite unavailable") from error
+    return {"status": "ok", "sqlite": "ok", "ai_mode": app.state.ai_mode}
