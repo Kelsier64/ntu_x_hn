@@ -108,9 +108,8 @@ def test_guard_r04_is_explicit_and_disables_every_negative_rule():
         "holder_type": "company", "institution": "測試車行", "prior_transfers": 2,
         "first_transfer_at": NOW - timedelta(days=32),
     }
-    events = [event("transfer", 2, payee_key=PAYEE_KEY, recurring=True, amount=40_000)]
     declared = [Predeclaration(payee_key=PAYEE_KEY, amount=40_000, declared_at=NOW - timedelta(days=2))]
-    common = dict(events=events, predeclarations=declared, stage="reevaluate",
+    common = dict(recurring_payment_match=True, predeclarations=declared, stage="reevaluate",
                   open_holds=[hold()], questionnaire_complete=True)
     assert points(evaluate(PROPOSAL, context(payee=facts, **common)), "R04") == 0
     decision = evaluate(PROPOSAL, context(payee=facts | {"watchlist": "suspicious"}, **common))
@@ -139,6 +138,14 @@ def test_guard_r07_computed_semantic_level_scores(features, level, expected):
         assert decision.reasons[0].basis == "ai_inference"
 
 
+def test_guard_reports_caller_supplied_semantic_model_version():
+    semantic = with_semantic("請不要告訴家人", ["secrecy"], model_version="offline-fixture-v1")
+    decision = evaluate(PROPOSAL, context(**semantic))
+    blocked = evaluate(PROPOSAL, context(payee={"watchlist": "formal_alert"}, **semantic))
+    assert decision.model_version == blocked.model_version == "offline-fixture-v1"
+    assert evaluate(PROPOSAL, context()).model_version is None
+
+
 def test_guard_r08_requires_verified_coached_phrase_and_bank_signal():
     quote = "我自願"
     semantic = with_semantic(quote, [], coached_phrases=[{"message_id": "m", "quote": quote}])
@@ -155,13 +162,9 @@ def test_guard_r09_requires_established_relationship(days, transfers, expected):
     })), "R09") == expected
 
 
-@pytest.mark.parametrize(("amount", "marked", "key", "expected"), [
-    (40_000, True, PAYEE_KEY, -20), (39_000, True, PAYEE_KEY, -20),
-    (30_000, True, PAYEE_KEY, 0), (40_000, False, PAYEE_KEY, 0), (40_000, True, "other", 0),
-])
-def test_guard_r10_requires_verifiable_recurring_match(amount, marked, key, expected):
-    events = [event("transfer", 24, recurring=marked, payee_key=key, amount=amount)]
-    assert points(evaluate(PROPOSAL, context(events=events)), "R10") == expected
+def test_guard_r10_uses_bank_recurring_payment_match():
+    assert points(evaluate(PROPOSAL, context(recurring_payment_match=True)), "R10") == -20
+    assert points(evaluate(PROPOSAL, context(recurring_payment_match=False)), "R10") == 0
 
 
 @pytest.mark.parametrize(("option", "holder_type", "name", "expected"), [
@@ -240,7 +243,7 @@ def test_guard_r16_requires_eligible_hold_and_clean_completed_questionnaire(
 def test_guard_negative_cap_keeps_total_and_reasons_consistent():
     decision = evaluate(PROPOSAL, context(payee={
         "prior_transfers": 2, "first_transfer_at": NOW - timedelta(days=45), "institution": "測試車行",
-    }, events=[event("transfer", 2, recurring=True, payee_key=PAYEE_KEY, amount=40_000)]))
+    }, recurring_payment_match=True))
     assert {"R09", "R10", "R13"} <= codes(decision)
     assert decision.score == sum(reason.points for reason in decision.reasons) == -30
 
@@ -394,15 +397,14 @@ def test_guard_demo_car_reevaluation_freezes_windows_and_reaches_45(demo):
 def released_context(demo):
     pending = hold(LARGE, release_policy="teller_only")
     release = HoldRelease(
-        by="teller", reason="已核實",
+        released_at=NOW - timedelta(seconds=30), by="teller", reason="已核實",
         verified_reasons=["R01", "R02", "R03", "R04", "R07:high", "R11", "R12"],
         proposal_version=proposal_version(LARGE), expires_at=NOW + timedelta(hours=3),
     )
-    recorded = event("hold_released", 0.01, hold_id=pending.id, proposal_version=release.proposal_version)
     return demo.model_copy(update={
-        "stage": "confirm", "open_holds": [pending], "release": release, "events": [*demo.events, recorded],
-        "answers": [Answer(question_id="purpose", option_id="pay_company")],
-        "payee": demo.payee.model_copy(update={"watchlist": "suspicious"}),
+        "stage": "confirm", "open_holds": [pending], "release": release,
+        "answers": [Answer(question_id="purpose", option_id="pay_company", answered_at=pending.created_at)],
+        "payee": demo.payee.model_copy(update={"watchlist": "suspicious", "watchlist_updated_at": pending.created_at}),
     })
 
 
@@ -413,20 +415,23 @@ def test_guard_release_verified_reasons_do_not_rehold(demo):
 
 def test_guard_release_accepts_a_verified_reason_subtype(demo):
     ctx = released_context(demo)
+    ctx.answers[0].answered_at = None
     ctx.release.verified_reasons.remove("R11")
     ctx.release.verified_reasons.append("R11:relation_unverified")
     assert evaluate(LARGE, ctx).decision == "allow"
 
 
-def test_guard_release_without_event_suppresses_verified_reasons(demo):
+def test_guard_release_without_event_uses_release_time_even_for_unverified_old_evidence(demo):
     ctx = released_context(demo)
-    ctx.events = demo.events
-    assert evaluate(LARGE, ctx).decision == "allow"
+    ctx.release.verified_reasons = []
+    decision = evaluate(LARGE, ctx)
+    assert (decision.decision, decision.score) == ("allow", 0)
 
 
 def test_guard_release_formal_alert_added_after_release_still_blocks(demo):
     ctx = released_context(demo)
     ctx.payee.watchlist = "formal_alert"
+    ctx.payee.watchlist_updated_at = NOW
     decision = evaluate(LARGE, ctx)
     assert (decision.decision, decision.layer, codes(decision)) == ("blocked", 1, {"L1:formal_alert"})
 
@@ -439,7 +444,8 @@ def test_guard_release_still_checks_effective_time_and_daily_limit(demo):
 
 
 @pytest.mark.parametrize("change", [
-    {"used": True}, {"expires_at": NOW}, {"proposal_version": proposal_version(PROPOSAL)},
+    {"used": True}, {"expires_at": NOW}, {"released_at": NOW + timedelta(seconds=1)},
+    {"proposal_version": proposal_version(PROPOSAL)},
 ])
 def test_guard_release_rejects_used_expired_and_mismatched_authorization(demo, change):
     ctx = released_context(demo)
@@ -449,8 +455,61 @@ def test_guard_release_rejects_used_expired_and_mismatched_authorization(demo, c
     assert decision.release_policy == "teller_only"
 
 
+@pytest.mark.parametrize(("seconds_after_release", "expected"), [(-1, 0), (0, 0), (1, 60)])
+def test_guard_release_rechecks_suspicious_list_changes_after_cutoff(demo, seconds_after_release, expected):
+    ctx = released_context(demo)
+    ctx.payee.watchlist_updated_at = ctx.release.released_at + timedelta(seconds=seconds_after_release)
+    decision = evaluate(LARGE, ctx)
+    assert points(decision, "R04") == expected
+    assert decision.release_policy == ("teller_only" if expected else None)
+
+
+@pytest.mark.parametrize(("question_id", "option_id", "code", "risk_points"), [
+    ("purpose", "pay_company", "R11", 15),
+    ("guidance", "remote_instruction", "R12", 25),
+])
+@pytest.mark.parametrize("seconds_after_release", [-1, 0, 1])
+def test_guard_release_rescores_new_answers_even_for_verified_codes(
+    demo, question_id, option_id, code, risk_points, seconds_after_release,
+):
+    ctx = released_context(demo)
+    ctx.answers = [Answer(
+        question_id=question_id, option_id=option_id,
+        answered_at=ctx.release.released_at + timedelta(seconds=seconds_after_release),
+    )]
+    decision = evaluate(LARGE, ctx)
+    expected = risk_points if seconds_after_release > 0 else 0
+    assert points(decision, code) == expected
+    assert decision.release_policy == ("teller_only" if expected else None)
+
+
+def test_guard_release_only_suppresses_verified_undated_signals(demo):
+    ctx = released_context(demo)
+    ctx.payee.watchlist_updated_at = None
+    ctx.answers[0].answered_at = None
+    ctx.answers.append(Answer(question_id="guidance", option_id="remote_instruction"))
+    assert evaluate(LARGE, ctx).decision == "allow"
+    ctx.release.verified_reasons = []
+    decision = evaluate(LARGE, ctx)
+    assert (points(decision, "R04"), points(decision, "R11"), points(decision, "R12")) == (60, 15, 25)
+
+
+def test_guard_release_keeps_latest_dated_answer_per_question(demo):
+    ctx = released_context(demo)
+    ctx.answers = [
+        Answer(question_id="guidance", option_id="remote_instruction", answered_at=NOW),
+        Answer(question_id="guidance", option_id="no", answered_at=NOW - timedelta(seconds=1)),
+        Answer(question_id="guidance", option_id="no"),
+        Answer(question_id="guidance", option_id="no", answered_at=NOW + timedelta(seconds=1)),
+    ]
+    assert points(evaluate(LARGE, ctx), "R12") == 25
+
+
 def test_guard_release_filters_old_evidence_but_new_evidence_can_rehold(demo):
     ctx = released_context(demo)
+    ctx.events.append(event(
+        "hold_released", 0, hold_id=ctx.open_holds[0].id, proposal_version=ctx.release.proposal_version,
+    ))
     scoped = with_semantic("不要告訴家人", ["secrecy"])
     message = scoped["conversation"][0]
     old = ctx.model_copy(update=scoped | {
@@ -465,6 +524,7 @@ def test_guard_release_filters_old_evidence_but_new_evidence_can_rehold(demo):
 def test_guard_release_new_journey_can_rehold_even_when_same_codes_verified(demo):
     ctx = released_context(demo)
     ctx.payee.added_at = NOW - timedelta(seconds=10)
+    ctx.recurring_payment_match = True
     ctx.events.extend([event("limit_raised", 0), event("transfer", 0, payee_key=PAYEE_KEY, amount=100)])
     decision = evaluate(LARGE, ctx)
     assert (decision.decision, decision.release_policy, decision.score) == ("cooldown", "reevaluate", 65)
@@ -475,6 +535,13 @@ def test_guard_release_cannot_clear_another_hold_for_same_payee(demo):
     ctx.open_holds.append(hold(id="another", release_policy="reevaluate"))
     decision = evaluate(LARGE, ctx)
     assert (decision.decision, decision.release_policy, decision.score) == ("cooldown", "reevaluate", 0)
+
+
+def test_guard_release_cannot_clear_later_hold_with_same_proposal_version(demo):
+    ctx = released_context(demo)
+    ctx.open_holds = [hold(LARGE, created_at=NOW, release_policy="teller_only")]
+    decision = evaluate(LARGE, ctx)
+    assert (decision.decision, decision.release_policy, decision.score) == ("cooldown", "teller_only", 0)
 
 
 @pytest.mark.parametrize(("scam_type", "expected"), [

@@ -27,7 +27,6 @@ short_history_baseline = 50000
 amount_multiplier = 3
 frequency_multiplier = 3
 established_transfers = 2
-recurring_amount_tolerance_percent = 10
 
 [scores]
 R01 = 20

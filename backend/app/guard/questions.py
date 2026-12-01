@@ -1,9 +1,10 @@
 """Fixed-order questions and their verifiable claims or scoring features."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from unicodedata import normalize
 
-from app.schemas import Answer, GuardContext, GuardDecision, PayeeFacts, Question, QuestionOption, ReasonItem
+from app.schemas import Answer, GuardContext, GuardDecision, HoldRelease, PayeeFacts, Question, QuestionOption, ReasonItem
 
 from .settings import SCORES
 
@@ -124,26 +125,38 @@ def _claim_issue(option: Option, payee: PayeeFacts, customer_name: str) -> tuple
 
 
 def score_answers(
-    answers: list[Answer], payee: PayeeFacts, customer_name: str,
+    answers: list[Answer], payee: PayeeFacts, customer_name: str, *, now: datetime, release: HoldRelease | None,
 ) -> tuple[list[ReasonItem], dict[str, ReasonItem]]:
     contradictions: list[ReasonItem] = []
     features: dict[str, ReasonItem] = {}
-    # Repeated submissions of the same question do not count as separate answers.
-    for answer in {answer.question_id: answer for answer in answers}.values():
+    latest: dict[str, Answer] = {}
+    for answer in answers:
+        at = answer.answered_at
+        if at is not None and (at > now or (release is not None and at <= release.released_at)):
+            continue
+        previous = latest.get(answer.question_id)
+        if previous is not None and previous.answered_at is not None and (at is None or at < previous.answered_at):
+            continue
+        latest[answer.question_id] = answer
+
+    for answer in latest.values():
         question = ALL_QUESTIONS.get(answer.question_id)
         if question is None:
             continue
         option = next((option for option in question.options if option.id == answer.option_id), None)
         if option is None:
             continue
+        # Legacy answers lack a timestamp. Only the teller's verified reason
+        # codes can account for one of those answers.
+        covered = release.verified_reasons if release is not None and answer.answered_at is None else ()
         issue = _claim_issue(option, payee, customer_name)
-        if issue:
+        if issue and "R11" not in covered and issue[0] not in covered:
             code, text = issue
             contradictions.append(ReasonItem(
                 code=code, points=SCORES["R11"], basis="bank_verified", quote=option.label, text=text,
             ))
         feature_points = SCORES["R12"].get(option.feature, 0)
-        if feature_points:
+        if feature_points and "R12" not in covered:
             features[option.feature] = ReasonItem(
                 code="R12", points=feature_points,
                 basis="customer_statement", quote=option.label,

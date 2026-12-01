@@ -67,6 +67,7 @@ def _output(
         release_policy=policy, background_question=background, follow_up_question=question,
         semantic_status=ctx.semantic_status, semantic_level=semantic_level,
         rules_version=RULES["rules_version"],
+        model_version=ctx.semantic.model_version if ctx.semantic is not None else None,
     )
 
 
@@ -87,11 +88,14 @@ def _hard_blocks(proposal: TransferProposal, ctx: GuardContext, payee: PayeeFact
 @dataclass(frozen=True)
 class ReleaseScope:
     release: HoldRelease | None = None
-    at: datetime | None = None
     hold_id: str | None = None
 
+    @property
+    def at(self) -> datetime | None:
+        return self.release.released_at if self.release is not None else None
+
     def after(self, at: datetime) -> bool:
-        return self.at is None or at > self.at
+        return self.release is None or at > self.release.released_at
 
     def covers_undated(self, code: str) -> bool:
         if self.release is None:
@@ -101,27 +105,29 @@ class ReleaseScope:
 
 def _release_scope(ctx: GuardContext, version: str, holds: list[Hold], events: list[Event]) -> ReleaseScope:
     release = ctx.release
-    if release is None or release.used or release.expires_at <= ctx.now or release.proposal_version != version:
+    if (release is None or release.used or release.proposal_version != version
+            or not release.released_at <= ctx.now < release.expires_at):
         return ReleaseScope()
 
-    matching_holds = [hold for hold in holds if hold.proposal_version == version]
-    attached_ids = {hold.id for hold in matching_holds if hold.release == release}
+    matching_holds = [
+        hold for hold in holds if hold.proposal_version == version and hold.created_at <= release.released_at
+    ]
+    attached_ids = [hold.id for hold in matching_holds if hold.release == release]
+    if len(attached_ids) == 1:
+        return ReleaseScope(release, attached_ids[0])
+    if len(matching_holds) == 1:
+        return ReleaseScope(release, matching_holds[0].id)
+
+    # A matching event can identify the covered hold when multiple holds share
+    # the proposal version. The release itself always determines the cutoff.
     matching_ids = {hold.id for hold in matching_holds}
-    # Use a bank-recorded release event when present. Expiry may be customized
-    # and cannot establish when the teller authorized this transaction.
-    recorded = max((
-        event for event in events
-        if event.type == "hold_released" and event.at < release.expires_at
-        and (_event_id(event, "hold_id") in (attached_ids or matching_ids)
-             or event.data.get("proposal_version") == version)
-    ), key=lambda event: event.at, default=None)
-    recorded_id = _event_id(recorded, "hold_id") if recorded else None
-    hold_id = next(iter(attached_ids)) if len(attached_ids) == 1 else None
-    if hold_id is None and recorded_id in matching_ids:
-        hold_id = recorded_id
-    if hold_id is None and len(matching_holds) == 1:
-        hold_id = matching_holds[0].id
-    return ReleaseScope(release, recorded.at if recorded else None, hold_id)
+    recorded_ids = {
+        hold_id for event in events
+        if event.type == "hold_released" and event.at == release.released_at
+        and event.data.get("proposal_version", version) == version
+        and (hold_id := _event_id(event, "hold_id")) in matching_ids
+    }
+    return ReleaseScope(release, next(iter(recorded_ids)) if len(recorded_ids) == 1 else None)
 
 
 def _recent(at: datetime, as_of: datetime, window: timedelta) -> bool:
@@ -193,12 +199,7 @@ def _journey_hit(payee: PayeeFacts, as_of: datetime, events: list[Event], releas
     # The unexecuted transfer counts as a class during a normal evaluation.
     # After release it is already covered, unless this payee was newly added.
     new_payee = first_transfer or _recent(payee.added_at, as_of, NEW_PAYEE_WINDOW)
-    if new_payee and payee.added_at <= as_of and (
-        release.release is None or (release.at is not None and release.after(payee.added_at))
-    ):
-        new_payee_keys.add(payee.payee_key)
-    # PayeeFacts can be present before the caller's event feed includes its add event.
-    if _recent(payee.added_at, as_of, JOURNEY_WINDOW) and release.after(payee.added_at):
+    if new_payee and payee.added_at <= as_of and release.after(payee.added_at):
         new_payee_keys.add(payee.payee_key)
     limit_raised = any(event.type == "limit_raised" for event in recent)
     return len(new_payee_keys) + limit_raised >= 2
@@ -214,8 +215,7 @@ def _bank_signals(
     events: list[Event], release: ReleaseScope,
 ) -> set[str]:
     hits = set()
-    if (_recent(payee.added_at, as_of, NEW_PAYEE_WINDOW) and release.after(payee.added_at)
-            and (release.at is not None or not release.covers_undated("R01"))):
+    if _recent(payee.added_at, as_of, NEW_PAYEE_WINDOW) and release.after(payee.added_at):
         hits.add("R01")
     baseline = (
         LIMITS["short_history_baseline"] if ctx.customer.history_days < WINDOWS["history_days"]
@@ -223,7 +223,7 @@ def _bank_signals(
     )
     amount = proposal.amount + ctx.transfers_to_payee_24h
     count = ctx.transfers_count_24h + 1
-    amount_is_new = count_is_new = release.release is None
+    amount_is_new = count_is_new = True
     if release.at is not None:
         transfers = [event for event in events if event.type == "transfer" and _recent(event.at, ctx.now, JOURNEY_WINDOW)]
         same_payee = [event for event in transfers if event.data.get("payee_key") == payee.payee_key]
@@ -231,19 +231,16 @@ def _bank_signals(
         amount = proposal.amount + sum(amounts)
         count = len(transfers) + 1
         amount_is_new, count_is_new = bool(amounts), bool(transfers)
-    elif release.release is not None:
-        amount_is_new = not release.covers_undated("R02")
-        count_is_new = not release.covers_undated("R15")
     if amount_is_new and amount > baseline * LIMITS["amount_multiplier"]:
         hits.add("R02")
-    if (release.at is not None or not release.covers_undated("R03")) and _journey_hit(payee, as_of, events, release):
+    if _journey_hit(payee, as_of, events, release):
         hits.add("R03")
-    if payee.watchlist == "suspicious" and not release.covers_undated("R04"):
+    watchlist_at = payee.watchlist_updated_at
+    watchlist_is_new = release.after(watchlist_at) if watchlist_at is not None else not release.covers_undated("R04")
+    if payee.watchlist == "suspicious" and watchlist_is_new:
         hits.add("R04")
-    if _night(ctx.now) and (
-        (release.at is None and not release.covers_undated("R06"))
-        or (release.at is not None and not _night(release.at))
-    ):
+    released_at = release.at
+    if _night(ctx.now) and (released_at is None or not _night(released_at)):
         hits.add("R06")
     if count_is_new and count > ctx.customer.usual_daily_transfers * LIMITS["frequency_multiplier"]:
         hits.add("R15")
@@ -252,24 +249,17 @@ def _bank_signals(
 
 def _negative_signals(
     proposal: TransferProposal, ctx: GuardContext, payee: PayeeFacts,
-    events: list[Event], release: ReleaseScope, clean_reevaluation: bool,
+    release: ReleaseScope, clean_reevaluation: bool,
 ) -> set[str]:
     hits = set()
     if release.release is None:
         if (payee.prior_transfers >= LIMITS["established_transfers"] and payee.first_transfer_at
                 and ctx.now - max(payee.added_at, payee.first_transfer_at) >= timedelta(days=WINDOWS["established_days"])):
             hits.add("R09")
+        if ctx.recurring_payment_match:
+            hits.add("R10")
         if payee.institution is not None:
             hits.add("R13")
-    if any(
-        event.type in {"transfer", "bill_paid"} and event.data.get("recurring") is True
-        and event.data.get("payee_key") == payee.payee_key
-        and isinstance(event.data.get("amount"), int) and event.data["amount"] > 0
-        and abs(event.data["amount"] - proposal.amount) * 100
-        <= event.data["amount"] * LIMITS["recurring_amount_tolerance_percent"]
-        for event in events
-    ):
-        hits.add("R10")
     if any(
         item.payee_key == payee.payee_key and item.amount == proposal.amount
         and release.after(item.declared_at)
@@ -283,7 +273,7 @@ def _negative_signals(
 
 
 def _semantic_signals(
-    ctx: GuardContext, release: ReleaseScope, conversation: list[ConversationMessage],
+    ctx: GuardContext, conversation: list[ConversationMessage],
 ) -> tuple[SemanticLevel | None, list[Evidence], str | None, dict[str, str]]:
     if ctx.semantic_status == "failed":
         return "unavailable", [], None, {}
@@ -295,10 +285,7 @@ def _semantic_signals(
     })
     level, evidence, question = compute_semantic_level(result, conversation)
     evidence = [item for item in evidence if item.feature not in INFORMATIONAL_FEATURES]
-    if release.at is None and release.covers_undated(f"R07:{level}"):
-        evidence = []
-    coached = coached_quotes(result, conversation) if release.at is not None or not release.covers_undated("R08") else {}
-    return level, evidence, question, coached
+    return level, evidence, question, coached_quotes(result, conversation)
 
 
 def _semantic_points(evidence: list[Evidence]) -> int:
@@ -381,11 +368,10 @@ def evaluate(proposal: Proposal, ctx: GuardContext) -> GuardDecision:
 
     bank_hits = _bank_signals(proposal, ctx, payee, as_of, events, release)
     conversation = [message for message in ctx.conversation if message.at <= ctx.now and release.after(message.at)]
-    level, evidence, question, coached = _semantic_signals(ctx, release, conversation)
-    contradictions, answer_features = score_answers(ctx.answers, payee, ctx.customer.name)
-    contradictions = [reason for reason in contradictions if not release.covers_undated(reason.code)]
-    if release.covers_undated("R12"):
-        answer_features = {}
+    level, evidence, question, coached = _semantic_signals(ctx, conversation)
+    contradictions, answer_features = score_answers(
+        ctx.answers, payee, ctx.customer.name, now=ctx.now, release=release.release,
+    )
 
     explicit_cue = bool("R04" in bank_hits or (level == "high" and evidence) or contradictions or answer_features)
     if explicit_cue:
@@ -416,7 +402,7 @@ def evaluate(proposal: Proposal, ctx: GuardContext) -> GuardDecision:
 
     if "R04" not in bank_hits:
         remaining = RULES["negative_cap"]
-        for code in sorted(_negative_signals(proposal, ctx, payee, events, release, clean_reevaluation)):
+        for code in sorted(_negative_signals(proposal, ctx, payee, release, clean_reevaluation)):
             reason = _rule(code)
             reason.points = max(reason.points, remaining)
             remaining -= reason.points
