@@ -93,17 +93,25 @@ export async function sendChat(text: string, cardId: string | null, onEvent: (e:
 export function subscribe(channel: "customer" | "teller" | "contact", token: string, onEvent: (e: StreamEvent) => void) {
   const ctrl = new AbortController();
   (async () => {
+    let wait = 2000;
     while (!ctrl.signal.aborted) {
       try {
         const res = await fetch(`/api/events?channel=${channel}`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: ctrl.signal,
         });
-        if (res.ok) await readEvents(res, onEvent);
+        if (res.ok) {
+          wait = 2000;
+          await readEvents(res, onEvent);
+        } else {
+          // 404 until the backend serves /events (C6): back off instead of retrying every 2 s.
+          wait = Math.min(wait * 2, 60_000);
+        }
       } catch {
-        /* reconnect below */
+        wait = Math.min(wait * 2, 60_000);
       }
-      await new Promise((r) => setTimeout(r, 2000));
+      if (ctrl.signal.aborted) break;
+      await new Promise((r) => setTimeout(r, wait));
     }
   })();
   return () => ctrl.abort();

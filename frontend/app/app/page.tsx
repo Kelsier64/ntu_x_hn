@@ -88,7 +88,10 @@ export default function CustomerApp() {
     history
       .then((h) => {
         const merged: (Item & { at: string })[] = [
-          ...h.messages.map((m) => ({ kind: "msg" as const, msg: m, at: m.at })),
+          // "external" messages are tool results kept for the model and the audit trail, not chat (CONTRACTS 6).
+          ...h.messages
+            .filter((m) => m.role === "customer" || m.role === "agent")
+            .map((m) => ({ kind: "msg" as const, msg: m, at: m.at })),
           ...h.cards.map((c) => ({ kind: "card" as const, id: c.id, at: c.created_at })),
         ].sort((a, b) => a.at.localeCompare(b.at));
         setCards(Object.fromEntries(h.cards.map((c) => [c.id, c])));

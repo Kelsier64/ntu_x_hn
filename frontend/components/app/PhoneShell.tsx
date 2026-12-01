@@ -60,7 +60,7 @@ export function Bubble({ role, children }: { role: "customer" | "agent" | "exter
   if (role === "customer") {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[80%] rounded-2xl rounded-br-md bg-brand-600 px-3.5 py-2 text-[0.95rem] leading-relaxed text-white">{children}</p>
+        <p className="max-w-[80%] whitespace-pre-line rounded-2xl rounded-br-md bg-brand-600 px-3.5 py-2 text-[0.95rem] leading-relaxed text-white">{children}</p>
       </div>
     );
   }
@@ -69,7 +69,7 @@ export function Bubble({ role, children }: { role: "customer" | "agent" | "exter
       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[0.7rem] font-semibold text-brand-700">
         AI
       </span>
-      <p className="max-w-[82%] rounded-2xl rounded-tl-md bg-surface px-3.5 py-2 text-[0.95rem] leading-relaxed shadow-[0_1px_0_rgba(29,27,24,0.05)]">
+      <p className="max-w-[82%] whitespace-pre-line rounded-2xl rounded-tl-md bg-surface px-3.5 py-2 text-[0.95rem] leading-relaxed shadow-[0_1px_0_rgba(29,27,24,0.05)]">
         {children}
       </p>
     </div>

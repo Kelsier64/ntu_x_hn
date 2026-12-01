@@ -449,6 +449,24 @@ function Transaction({ c }: { c: Case }) {
   );
 }
 
+const SOURCE: Record<string, string> = {
+  transaction_memo: "交易備註",
+  payee_nickname: "收款人暱稱",
+  bill_description: "帳單說明",
+  screenshot: "截圖內容",
+};
+
+/** External text arrives as a JSON envelope { source, text }; show the text with where it came from. */
+function externalText(raw: string): string {
+  try {
+    const e = JSON.parse(raw) as { source?: string; text?: string };
+    if (typeof e.text === "string") return `${SOURCE[e.source ?? ""] ?? e.source ?? "外部"}：${e.text}`;
+  } catch {
+    /* plain text */
+  }
+  return raw;
+}
+
 function Conversation({ messages }: { messages: ConversationMessage[] }) {
   if (messages.length === 0) return <p className="mt-1.5 text-[0.85rem] text-faint">沒有對話紀錄。</p>;
   return (
@@ -467,7 +485,7 @@ function Conversation({ messages }: { messages: ConversationMessage[] }) {
                   : "bg-surface"
             }`}
           >
-            {m.text}
+            {m.role === "external" ? externalText(m.text) : m.text}
           </p>
         </li>
       ))}
