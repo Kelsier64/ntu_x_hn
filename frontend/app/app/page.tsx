@@ -17,6 +17,7 @@ import {
   subscribe,
   tokenFor,
   verifyCard,
+  type ConfirmResult,
   type StreamEvent,
   type Summary,
 } from "@/lib/api";
@@ -131,7 +132,14 @@ export default function CustomerApp() {
       await fn();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        const body = err.body as { detail?: { code?: string; cards?: Card[] } | string } | null;
+        const body = err.body as ({ detail?: { code?: string; cards?: Card[] } | string } & Partial<ConfirmResult>) | null;
+        // Layer 1 block: the 409 body is a ConfirmResult with status "rejected" and an info card explaining why.
+        if (body?.status === "rejected" && body.card) {
+          putCard(body.card);
+          if (body.next_card) putCard(body.next_card);
+          setNotice("這筆交易沒有辦法執行，原因寫在下方的卡片裡。");
+          return;
+        }
         const detail = typeof body?.detail === "object" ? body.detail : undefined;
         detail?.cards?.forEach(putCard);
         setNotice(
@@ -146,6 +154,7 @@ export default function CustomerApp() {
       }
     } finally {
       await syncCards();
+      refreshSummary();
     }
   };
 
