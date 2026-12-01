@@ -12,6 +12,7 @@ import {
   unavailable,
   type DemoState,
 } from "@/lib/api";
+import { simNow, syncClock } from "@/lib/clock";
 import { isActionable } from "@/lib/contracts";
 import { sampleDemoState } from "@/lib/mock";
 
@@ -68,6 +69,17 @@ export default function DemoPage() {
     setCustomer(currentCustomer());
     loadState();
   }, [loadState]);
+
+  // The simulated clock keeps running between presenter actions; show it ticking.
+  const [clockText, setClockText] = useState<string | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    syncClock(state.now);
+    const show = () => setClockText(hhmm(new Date(simNow()).toISOString(), true));
+    show();
+    const t = window.setInterval(show, 5000);
+    return () => window.clearInterval(t);
+  }, [state]);
 
   // Presenter aid: the OTP of the customer's live verify card, if any (polls the same data the customer pane shows).
   useEffect(() => {
@@ -177,7 +189,7 @@ export default function DemoPage() {
           </Group>
 
           <Group label={<span className="inline-flex items-center gap-1"><IconClock size={14} />模擬時間</span>}>
-            <span className="amount min-w-[5.5rem] text-[0.9rem] font-semibold">{state ? hhmm(state.now, true) : "—"}</span>
+            <span className="amount min-w-[5.5rem] text-[0.9rem] font-semibold">{clockText ?? "—"}</span>
             {CLOCK.map((c) => (
               <Pill key={c.minutes} disabled={busy} onClick={() => advance(c.minutes, c.label)}>
                 {c.label}
