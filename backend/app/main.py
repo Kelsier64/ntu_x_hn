@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, closing
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from .agent.router import router as agent_router
 from .aws import WorkshopCredentialsError
 from .config import ai_mode, load_config, project_path
 
@@ -26,6 +27,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="防詐守門網銀 Agent", lifespan=lifespan)
+app.include_router(agent_router)
 
 
 @app.exception_handler(WorkshopCredentialsError)

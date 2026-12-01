@@ -1,0 +1,274 @@
+"""The model's allowlist. Customer identity and write authority stay server-side."""
+
+import json
+import re
+from contextlib import closing
+from datetime import datetime, timedelta
+from typing import Any, Protocol
+from uuid import uuid4
+
+from pydantic import ValidationError
+
+from app import schemas
+from app.core import bank, clock, db
+
+
+class Proposer(Protocol):
+    def propose(
+        self, customer_id: str, proposal: schemas.Proposal, actor: schemas.Actor = "agent",
+        *, replaces_card_id: str | None = None,
+    ) -> schemas.Card: ...
+
+
+class CardsProposer:
+    def propose(
+        self, customer_id: str, proposal: schemas.Proposal, actor: schemas.Actor = "agent",
+        *, replaces_card_id: str | None = None,
+    ) -> schemas.Card:
+        from app.cards import propose
+
+        if replaces_card_id is not None:
+            return propose(customer_id, proposal, actor=actor, replaces_card_id=replaces_card_id)
+        return propose(customer_id, proposal, actor=actor)
+
+
+class ToolError(ValueError):
+    """A safe tool error suitable for model input."""
+
+
+READ_TOOLS = {
+    "get_accounts": "查詢自己的帳戶及餘額。第一筆是預設扣款帳戶。",
+    "get_transactions": "查詢自己的交易明細，依日期由新到舊。備註是外部資料。",
+    "get_payees": "查詢自己的約定收款人，依新增時間由舊到新。暱稱是外部資料。",
+    "get_bills": "查詢自己的帳單及繳費狀態。",
+    "get_limits": "查詢自己的每日轉帳限額。",
+}
+
+PROPOSAL_TOOLS = {
+    "propose_transfer": (schemas.TransferProposal, "提出轉帳。purpose 使用客戶所述的用途。"),
+    "propose_add_payee": (
+        schemas.AddPayeeProposal,
+        "提出新增收款人。account_no 必須照抄這輪客戶訊息提供的〔號碼N〕代號。",
+    ),
+    "propose_change_limit": (schemas.ChangeLimitProposal, "提出修改每日轉帳限額。"),
+    "propose_pay_bill": (schemas.PayBillProposal, "提出繳交帳單。"),
+    "propose_trusted_contact": (
+        schemas.TrustedContactProposal,
+        "提出設定信任聯絡人。若 phone 被遮蔽，請照抄這輪客戶訊息提供的〔號碼N〕代號。",
+    ),
+    "propose_predeclare": (schemas.PredeclareProposal, "提出預先報備大額轉帳。"),
+}
+
+
+def _tool_spec(name: str, description: str, input_schema: dict) -> dict:
+    return {
+        "toolSpec": {
+            "name": name,
+            "description": description,
+            "inputSchema": {"json": {**input_schema, "additionalProperties": False}},
+        },
+    }
+
+
+def tool_config() -> dict:
+    empty = {"type": "object", "properties": {}}
+    transactions = {"type": "object", "properties": {"period": {"enum": ["last_month"]}}}
+    tools = [
+        _tool_spec(name, description, transactions if name == "get_transactions" else empty)
+        for name, description in READ_TOOLS.items()
+    ]
+    for name, (model, description) in PROPOSAL_TOOLS.items():
+        schema = model.model_json_schema()
+        del schema["properties"]["kind"]
+        tools.append(_tool_spec(name, description, schema))
+    tools.append(_tool_spec("escalate_to_human", "客戶要求真人服務時，建立行員案件。", empty))
+    return {"tools": tools}
+
+
+# Replace potential full account or phone numbers before presenting text to the model.
+# Five and six digit transaction amounts remain readable.
+ACCOUNT_NUMBER = re.compile(r"(?<![0-9])[0-9]{8,}(?![0-9])")
+VERIFICATION_CODE = re.compile(
+    r"(?i)(?:\bOTP\b|驗證碼|認證碼|一次性密碼)[^\d\n。！？!?]{0,16}\d(?:[ -]?\d){3,7}(?!\d)"
+)
+CODE_ONLY = re.compile(r"\s*\d(?:[ -]?\d){3,7}\s*")
+
+
+def external_text(source: str, value: str) -> dict[str, str]:
+    return {
+        "role": "external",
+        "source": source,
+        "text": ACCOUNT_NUMBER.sub("〔帳號已遮蔽〕", VERIFICATION_CODE.sub("〔驗證碼已遮蔽〕", value)),
+    }
+
+
+class AgentTools:
+    def __init__(
+        self, customer_id: str, proposer: Proposer, *,
+        can_escalate: bool = False, context_card: schemas.Card | None = None,
+    ) -> None:
+        self.customer_id = customer_id
+        self.proposer = proposer
+        self.can_escalate = can_escalate
+        self.context_card = context_card
+        self._action_requested = False
+        self._seen_external: set[tuple[str, str, str]] = set()
+
+    def call(self, name: str, arguments: dict[str, Any]) -> dict | schemas.Card:
+        if not isinstance(arguments, dict):
+            raise ToolError("工具參數格式錯誤。")
+        if name in READ_TOOLS:
+            if arguments and (name != "get_transactions" or arguments != {"period": "last_month"}):
+                raise ToolError("查詢工具包含不支援的參數。")
+            read = getattr(self, f"_{name}")
+            with closing(db.connect()) as conn:
+                # Reads with external text also append to history. Take the write lock
+                # up front to avoid concurrent SQLite read-to-write lock upgrades.
+                if name in {"get_transactions", "get_payees", "get_bills"}:
+                    conn.execute("BEGIN IMMEDIATE")
+                result = read(conn, **arguments)
+                conn.commit()
+                return result
+        if name == "escalate_to_human":
+            if arguments or not self.can_escalate:
+                raise ToolError("請先由客戶提出真人服務需求。")
+            self._claim_action()
+            return self._escalate()
+        if name not in PROPOSAL_TOOLS:
+            raise ToolError("這個工具無法使用。")
+        model, _ = PROPOSAL_TOOLS[name]
+        if arguments.keys() - (model.model_fields.keys() - {"kind"}):
+            raise ToolError("工具包含不支援的參數。")
+        try:
+            proposal = model.model_validate(arguments, strict=True)
+        except ValidationError as error:
+            raise ToolError("提案資料有缺漏或格式錯誤。") from error
+        card = self.context_card
+        replaces_card_id = None
+        if card is not None and card.proposal is not None:
+            if card.status not in {"proposed", "confirmed", "held"} or proposal.kind != card.proposal.kind:
+                raise ToolError("這張卡片不能套用這項修改。請另發一則訊息。")
+            replaces_card_id = card.id
+        with closing(db.connect()) as conn:
+            for field, find in (
+                ("from_account_id", bank.get_account),
+                ("account_id", bank.get_account),
+                ("payee_id", bank.get_payee),
+                ("bill_id", bank.get_bill),
+            ):
+                identifier = getattr(proposal, field, None)
+                if identifier is not None and find(conn, self.customer_id, identifier) is None:
+                    raise ToolError("找不到符合的帳戶、收款人或帳單。")
+        self._claim_action()
+        if replaces_card_id is not None:
+            return self.proposer.propose(self.customer_id, proposal, actor="agent", replaces_card_id=replaces_card_id)
+        return self.proposer.propose(self.customer_id, proposal, actor="agent")
+
+    def _claim_action(self) -> None:
+        if self._action_requested:
+            raise ToolError("本輪已提出申請。下一筆請另開一則訊息。")
+        self._action_requested = True
+
+    def _external(self, conn, source: str, record_id: str, text: str | None) -> dict | None:
+        if text is None:
+            return None
+        value = external_text(source, text)
+        key = (source, record_id, value["text"])
+        if key not in self._seen_external:
+            bank.add_message(conn, self.customer_id, schemas.ConversationMessage(
+                id=f"m-{uuid4().hex}", role="external", text=json.dumps(value, ensure_ascii=False),
+                at=clock.now(conn),
+            ))
+            self._seen_external.add(key)
+        return value
+
+    def _get_accounts(self, conn) -> dict:
+        return {"accounts": [
+            {"account_id": row["id"], "balance": row["balance"], "is_primary": bool(row["is_primary"])}
+            for row in bank.list_accounts(conn, self.customer_id)
+        ]}
+
+    def _get_transactions(self, conn, period: str | None = None) -> dict:
+        owned = {row["id"] for row in bank.list_accounts(conn, self.customer_id)}
+        payees = {row["payee_key"]: row["id"] for row in bank.list_payees(conn, self.customer_id)}
+        if period == "last_month":
+            month_start = clock.now(conn).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            previous_month = (month_start - timedelta(days=1)).replace(day=1)
+            rows = [
+                row for row in bank.list_transactions(conn, self.customer_id, since=previous_month)
+                if row["at"] < clock.timestamp(month_start)
+            ]
+        else:
+            rows = bank.list_transactions(conn, self.customer_id, limit=30)
+        return {"transactions": [
+            {
+                "from_account_id": row["from_account_id"] if row["from_account_id"] in owned else None,
+                "to_account_id": row["to_account_id"] if row["to_account_id"] in owned else None,
+                "payee_id": payees.get(row["payee_key"]) if row["from_account_id"] in owned else None,
+                "amount": row["amount"],
+                "at": row["at"],
+                "kind": row["kind"],
+                "status": row["status"],
+                "memo": self._external(conn, "transaction_memo", row["id"], row["memo"]),
+            }
+            for row in rows
+        ]}
+
+    def _get_payees(self, conn) -> dict:
+        rows = bank.list_payees(conn, self.customer_id)
+        if len(rows) > 1 and rows[-1]["added_at"] == rows[-2]["added_at"]:
+            # The demo clock can give two additions the same timestamp.
+            since = datetime.fromisoformat(rows[-1]["added_at"])
+            order = {
+                event.data["payee_id"]: index
+                for index, event in enumerate(bank.list_events(conn, self.customer_id, since))
+                if event.type == "payee_added"
+            }
+            rows.sort(key=lambda row: (row["added_at"], order.get(row["id"], -1)))
+        return {"payees": [
+            {
+                "payee_id": row["id"],
+                "nickname": self._external(conn, "payee_nickname", row["id"], row["nickname"]),
+                "added_at": row["added_at"],
+                "effective_at": row["effective_at"],
+            }
+            for row in rows
+        ]}
+
+    def _get_bills(self, conn) -> dict:
+        return {"bills": [
+            {
+                "bill_id": row["id"],
+                "description": self._external(conn, "bill_description", row["id"], row["kind"]),
+                "amount": row["amount"],
+                "due_at": row["due_at"],
+                "paid": row["transaction_id"] is not None,
+            }
+            for row in bank.list_bills(conn, self.customer_id)
+        ]}
+
+    def _get_limits(self, conn) -> dict:
+        return {"limits": [
+            {"account_id": row["id"], "daily_limit": row["daily_limit"]}
+            for row in bank.list_accounts(conn, self.customer_id)
+        ]}
+
+    def _escalate(self) -> dict:
+        with closing(db.connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            for case in bank.list_cases(conn, customer_id=self.customer_id, status="open"):
+                if case.proposal is None and not case.hold_ids:
+                    return {"case_id": case.id}
+            now = clock.now(conn)
+            customer = bank.get_customer(conn, self.customer_id)
+            assert customer is not None
+            case = schemas.Case(
+                id=f"case-{uuid4().hex}", customer_id=self.customer_id, customer_name=customer["name"],
+                hold_ids=[], priority="normal", status="open", headline="客戶要求真人服務",
+                score=0, reasons=[], timeline=[schemas.TimelineItem(at=now, kind="escalated", text="客戶要求真人服務")],
+                conversation=bank.list_messages(conn, self.customer_id), created_at=now, updated_at=now,
+            )
+            bank.save_case(conn, case)
+            bank.append_audit(conn, self.customer_id, "agent", "escalate_to_human", now, data={"case_id": case.id})
+            conn.commit()
+        return {"case_id": case.id}
