@@ -9,6 +9,8 @@ from .agent.router import router as agent_router
 from .aws import WorkshopCredentialsError
 from .config import ai_mode, load_config, project_path
 from .cards.router import router as cards_router
+from .core import db, seed
+from .demo.router import router as demo_router
 from .verify.router import router as verify_router
 
 load_config()
@@ -23,8 +25,11 @@ def check_database() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.ai_mode = ai_mode()
-    database_path.parent.mkdir(parents=True, exist_ok=True)
-    check_database()
+    with closing(db.connect()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        with conn:
+            if conn.execute("SELECT 1 FROM customers LIMIT 1").fetchone() is None:
+                seed.reset(conn)
     yield
 
 
@@ -48,3 +53,4 @@ def health():
 
 app.include_router(cards_router)
 app.include_router(verify_router)
+app.include_router(demo_router)
