@@ -95,7 +95,25 @@
 | `contact.notification` | `ContactNotification` | 信任聯絡人 |
 | `error` | `{ code, message }`；憑證失效為 `aws_credentials` | 客戶 |
 
-## 5. 不變條件（測試必須涵蓋）
+## 5. 卡片顯示資料 `card.data`
+
+前端（`frontend/components/cards/CardView.tsx`）只看這些欄位，文字一律是給客戶看的繁體中文。
+
+| kind | `data` 欄位 |
+|---|---|
+| 共用 | `rows: [{ label, value, emphasis?, note? }]`（金額那列 `emphasis: true`；核驗戶名放在收款人那列的 `note`，例「銀行核驗戶名：林○明」）；`free_text_hint?` |
+| `info` | `rows` |
+| `confirm` | `rows`（轉出、轉入、用途、金額）；`guard.decision == "step_up"` 時前端自動顯示「確認後需要再驗證」 |
+| `verify` | `hint`（例「驗證碼已傳送到 0912-***-678，5 分鐘內有效。」）；選項只放取消 |
+| `cooldown` | `rows`、`until`（冷靜期結束的 ISO 時間）、`steps`（接下來會發生什麼，2–3 句）；客戶看得到的理由取自 `guard.reasons[].text`，只列加分項 |
+| `questionnaire` | 題目放 `card.questions`；選項只放「找真人行員」（escalate）與「取消這筆交易」（cancel） |
+| `form` | `fields: [{ id, label, placeholder?, value? }]`；送出走 `/cards/{id}/answer`，每個欄位一個 `Answer`（`question_id` = 欄位 id，值放 `other_text`） |
+| `scam_analysis` | `level`、`type_label`、`signs[]`、`advice` |
+| `fraud_report` | `items[]` |
+
+客戶端文案不用紅色字眼，也不指責客戶（DESIGN 12.2）。
+
+## 6. 不變條件（測試必須涵蓋）
 
 - 前端不做風險判斷，只顯示後端給的卡片與決策（12.2）。
 - 只有 `action: "confirm"` 的選項會呼叫確認端點；其他選項與自由輸入都交回 Agent，產生新卡片時舊卡設為 `superseded`。
