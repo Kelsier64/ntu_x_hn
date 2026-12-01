@@ -1,0 +1,63 @@
+rules_version = "1.0.0"
+negative_cap = -30
+strong_features = ["pay_to_withdraw", "supervised_account", "remote_instruction", "secrecy"]
+
+[strong_keywords]
+pay_to_withdraw = ["繳保證金才能出金", "繳稅才能出金", "先繳保證金才能領", "先繳稅金才能領"]
+supervised_account = ["監管帳戶", "帳戶監管"]
+remote_instruction = ["陌生人指導我操作", "陌生人教我轉帳", "沒見過面的人叫我轉帳"]
+secrecy = ["不要告訴家人", "不要告訴行員", "不要讓家人知道", "不要讓行員知道"]
+
+[thresholds]
+step_up = 30
+cooldown = 60
+reject = 85
+
+[windows]
+new_payee_hours = 72
+journey_hours = 24
+history_days = 30
+established_days = 30
+predeclaration_hours = 24
+night_start_hour = 0
+night_end_hour = 6
+
+[limits]
+short_history_baseline = 50000
+amount_multiplier = 3
+frequency_multiplier = 3
+established_transfers = 2
+recurring_amount_tolerance_percent = 10
+
+[scores]
+R01 = 20
+R02 = 20
+R03 = 25
+R04 = 60
+R06 = 5
+R08 = 15
+R09 = -15
+R10 = -20
+R11 = 15
+R13 = -20
+R14 = -15
+R15 = 10
+R16 = -20
+
+[scores.R07]
+low = 0
+medium = 15
+high = 30
+unavailable = 0
+
+[scores.R12]
+remote_instruction = 25
+secrecy = 20
+guaranteed_profit = 20
+line_profit_screenshots = 10
+pay_to_withdraw = 25
+claims_law_enforcement = 10
+supervised_account = 25
+never_met = 10
+emergency_money = 15
+cancel_installments = 15
