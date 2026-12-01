@@ -1,6 +1,6 @@
 # 防詐守門網銀 Agent
 
-專案設計見 [docs/DESIGN.md](docs/DESIGN.md)。目前開發骨架提供 Next.js 首頁、FastAPI `/health`、本機 SQLite 與獨立的 AWS 檢查指令。預設以 `offline` 啟動，適合先開發交易和守門層。
+專案設計見 [docs/DESIGN.md](docs/DESIGN.md)，開發分工與時程見 [docs/PLAN.md](docs/PLAN.md)。目前開發骨架提供 Next.js 首頁、FastAPI `/health`、本機 SQLite 與獨立的 AWS 檢查指令。預設以 `offline` 啟動，適合先開發交易和守門層。
 
 ## Windows 本機開發
 
