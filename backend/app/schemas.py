@@ -184,6 +184,7 @@ class GuardContext(BaseModel):
     events: list[Event]  # this customer, last 7 days, including the current journey
     transfers_to_payee_24h: int = 0  # amount already sent to this payee_key in 24 h (R02)
     transfers_count_24h: int = 0  # R15
+    transferred_today: int = 0  # layer 1 daily limit: amount already sent today from this account
     predeclarations: list[Predeclaration] = []
     open_holds: list[Hold] = []  # this customer's open holds (any payee)
     release: HoldRelease | None = None  # an unused teller release bound to this proposal (5.5)
