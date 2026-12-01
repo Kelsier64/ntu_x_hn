@@ -141,12 +141,30 @@ export default function CustomerApp() {
       if (r.status === "executed") refreshSummary();
     });
 
+  const [elder, setElder] = useState(false);
+  useEffect(() => {
+    try {
+      setElder(localStorage.getItem("app.elder") === "1");
+    } catch {
+      /* private window */
+    }
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("elder", elder);
+    try {
+      localStorage.setItem("app.elder", elder ? "1" : "0");
+    } catch {
+      /* private window */
+    }
+    return () => document.documentElement.classList.remove("elder");
+  }, [elder]);
+
   const account = summary?.accounts[0];
 
   return (
     <div className="min-h-dvh md:flex md:items-center md:justify-center md:py-6">
       <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-paper md:h-[860px] md:rounded-[2.2rem] md:border-[6px] md:border-ink md:shadow-[0_30px_60px_-30px_rgba(10,47,45,0.5)]">
-        <AppHeader name={summary?.customer.name ?? "您好"} balance={account ? money(account.balance) : "—"} />
+        <AppHeader name={summary?.customer.name ?? "您好"} balance={account ? money(account.balance) : "—"} elder={elder} onElder={setElder} />
         <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-4">
           {items.length === 0 ? (
             <Bubble role="agent">您好，我是示範銀行的 AI 助理。查餘額、轉帳、繳費都可以直接跟我說；會動到錢的操作，都會先請您確認。</Bubble>

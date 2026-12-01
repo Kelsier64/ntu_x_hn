@@ -122,3 +122,35 @@ export const IconClock = (p: IconProps) => (
     <path d="M12 7v5l3 2" />
   </svg>
 );
+
+export const IconPhone = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M5 4h3.5l1.5 4-2 1.3a10 10 0 005.7 5.7L15 13l4 1.5V18a2 2 0 01-2 2A14 14 0 013 6a2 2 0 012-2z" />
+  </svg>
+);
+
+export const IconAlert = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 4l9 16H3l9-16z" />
+    <path d="M12 10v4M12 17h.01" />
+  </svg>
+);
+
+export const IconUser = (p: IconProps) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0116 0" />
+  </svg>
+);
+
+export const IconRefresh = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M20 11a8 8 0 00-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0014.3 4.9L20 16M20 20v-4h-4" />
+  </svg>
+);
+
+export const IconExternal = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" />
+  </svg>
+);

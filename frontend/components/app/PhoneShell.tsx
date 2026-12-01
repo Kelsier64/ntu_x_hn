@@ -16,16 +16,36 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
   );
 }
 
-export function AppHeader({ name, balance }: { name: string; balance: string }) {
+export function AppHeader({
+  name,
+  balance,
+  elder,
+  onElder,
+}: {
+  name: string;
+  balance: string;
+  elder?: boolean;
+  onElder?: (on: boolean) => void;
+}) {
   return (
     <header className="bg-brand-700 px-5 pb-4 pt-5 text-white">
       <div className="flex items-center gap-2">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 text-[0.8rem] font-bold text-gold">示</span>
-        <span className="text-[0.95rem] font-semibold tracking-wide">示範銀行</span>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[0.7rem] text-brand-100">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-[0.8rem] font-bold text-gold">示</span>
+        <span className="whitespace-nowrap text-[0.95rem] font-semibold tracking-wide">示範銀行</span>
+        <span className="ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-[0.7rem] text-brand-100">
           <IconShield size={13} />
           防詐守門中
         </span>
+        {onElder ? (
+          <button
+            type="button"
+            aria-pressed={!!elder}
+            onClick={() => onElder(!elder)}
+            className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.7rem] ${elder ? "bg-gold text-ink" : "bg-white/10 text-brand-100 hover:bg-white/20"}`}
+          >
+            大字
+          </button>
+        ) : null}
       </div>
       <p className="mt-4 text-[0.8rem] text-brand-100">{name}，午安</p>
       <p className="amount mt-0.5 text-[1.6rem] font-semibold">{balance}</p>

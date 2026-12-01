@@ -1,5 +1,5 @@
 // Client for the backend through the Next.js /api rewrite (docs/CONTRACTS.md sections 2-4).
-import type { Answer, Card, ConversationMessage } from "./contracts";
+import type { Answer, Card, Case, ContactNotification, ConversationMessage } from "./contracts";
 
 export type Role = "customer" | "teller" | "contact" | "demo";
 
@@ -138,3 +138,76 @@ export interface Summary {
 
 export const getSummary = () => api<Summary>("/me/summary");
 export const getHistory = () => api<{ messages: ConversationMessage[]; cards: Card[] }>("/chat/history");
+
+/* ------------------------------------------------------------------ teller, contact, demo (CONTRACTS section 3) */
+
+export interface DemoCustomer {
+  id: string;
+  name: string;
+  scenario?: string;
+}
+export interface DemoState {
+  now: string;
+  cooldown_seconds: number;
+  customers: DemoCustomer[];
+}
+
+/** True when the endpoint is missing or the backend is down, so a screen may fall back to mock data. */
+export function unavailable(err: unknown): boolean {
+  if (err instanceof ApiError) return err.status === 404 || err.status === 405 || err.status >= 500;
+  return true; // network error or unparsable body
+}
+
+const teller = { token: tokenFor("teller") };
+const post = (body?: unknown) => ({ method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const tellerApi = {
+  cases: (status?: Case["status"]) => api<Case[]>(`/teller/cases${status ? `?status=${status}` : ""}`, teller),
+  get: (id: string) => api<Case>(`/teller/cases/${id}`, teller),
+  release: (id: string, reason: string, verified_reasons: string[]) =>
+    api<Case>(`/teller/cases/${id}/release`, { ...teller, ...post({ reason, verified_reasons }) }),
+  keep: (id: string, note: string) => api<Case>(`/teller/cases/${id}/keep`, { ...teller, ...post({ note }) }),
+  report: (id: string, note: string) => api<Case>(`/teller/cases/${id}/report`, { ...teller, ...post({ note }) }),
+  feedback: (id: string, feedback: "correct" | "false_positive") =>
+    api<Case>(`/teller/cases/${id}/feedback`, { ...teller, ...post({ feedback }) }),
+};
+
+export const contactApi = {
+  notifications: (customerId?: string) =>
+    api<ContactNotification[]>("/contact/notifications", { token: tokenFor("contact", customerId) }),
+  flag: (id: string, customerId?: string) =>
+    api<{ ok: boolean }>(`/contact/notifications/${id}/flag`, { token: tokenFor("contact", customerId), ...post() }),
+};
+
+const demo = { token: tokenFor("demo") };
+
+export const demoApi = {
+  state: () => api<DemoState>("/demo/state", demo),
+  reset: (scenario: "baseline" | "scam" | "car") =>
+    api<{ ok: boolean; customers: DemoCustomer[] }>("/demo/reset", { ...demo, ...post({ scenario }) }),
+  clock: (advance_minutes: number) => api<{ now: string }>("/demo/clock", { ...demo, ...post({ advance_minutes }) }),
+  config: (cooldown_seconds: number) =>
+    api<{ ok: boolean }>("/demo/config", { ...demo, method: "PUT", body: JSON.stringify({ cooldown_seconds }) }),
+  /** The simulated OTP of a verify card, for the presenter (demo token only). */
+  otp: (cardId: string) => api<{ code: string; expires_at: string }>(`/demo/otp/${cardId}`, demo),
+};
+
+export function setCurrentCustomer(id: string) {
+  try {
+    localStorage.setItem("demo.customer", id);
+  } catch {
+    /* private window: the default customer is used */
+  }
+}
+
+/** Taipei wall-clock time for timestamps from the simulated clock. */
+export function hhmm(iso: string, withDate = false): string {
+  const d = new Date(iso);
+  return d.toLocaleString("zh-TW", {
+    timeZone: "Asia/Taipei",
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(withDate ? { month: "numeric", day: "numeric" } : {}),
+  });
+}

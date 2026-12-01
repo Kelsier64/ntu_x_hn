@@ -112,11 +112,22 @@ export interface ConversationMessage {
   at: string;
 }
 
+export interface CasePayee {
+  nickname: string;
+  account_masked: string;
+  verified_name?: string | null;
+  holder_type?: "self" | "individual" | "company" | "institution" | null;
+  added_at: string;
+}
+
 export interface Case {
   id: string;
   customer_id: string;
   customer_name: string;
   hold_ids: string[];
+  payee?: CasePayee | null;
+  release_policy?: ReleasePolicy | null;
+  earliest_reeval_at?: string | null;
   priority: "normal" | "high" | "urgent";
   status: "open" | "released" | "kept" | "reported";
   headline: string;
@@ -135,6 +146,7 @@ export interface Case {
 export interface ContactNotification {
   id: string;
   customer_display_name: string;
+  customer_phone: string;
   message: string;
   details?: Record<string, unknown> | null;
   case_id: string;

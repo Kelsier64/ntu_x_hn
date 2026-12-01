@@ -1,5 +1,6 @@
 // Contract-shaped sample data for the /design gallery and for building screens before the API lands.
-import type { Card, Case, ConversationMessage, GuardDecision } from "./contracts";
+import type { DemoState } from "./api";
+import type { Card, Case, ContactNotification, ConversationMessage, GuardDecision } from "./contracts";
 
 const t = (min: number) => new Date(Date.UTC(2026, 11, 4, 6, min)).toISOString(); // 14:mm Taipei
 
@@ -249,7 +250,17 @@ export const sampleCase: Case = {
     { code: "R02", points: 20, text: "金額超過歷史單筆最高 3 倍", basis: "bank_verified" },
     { code: "R03", points: 25, text: "24 小時內調高限額並轉給新收款人", basis: "bank_verified" },
     { code: "R11:relation_unverified", points: 15, text: "客戶說付給裝潢公司，核驗戶名為個人", basis: "customer_statement", quote: "付款給公司或店家" },
+    {
+      code: "R07:low",
+      points: 0,
+      text: "語意判讀未發現強特徵（低）：回答一致，沒有提到保證獲利或監管帳戶",
+      basis: "ai_inference",
+      quote: "是裝潢公司，師傅說先付一半訂金",
+    },
   ],
+  payee: { nickname: "裝潢公司", account_masked: "812-****-3301", verified_name: "張○偉", holder_type: "individual", added_at: t(-1440) },
+  release_policy: "teller_only",
+  earliest_reeval_at: null,
   timeline: [
     { at: t(-1440), kind: "payee_added", text: "新增約定帳戶 812-****-3301（核驗戶名：張○偉）" },
     { at: t(2), kind: "limit_raised", text: "每日轉帳限額 10 萬 → 60 萬" },
@@ -259,7 +270,115 @@ export const sampleCase: Case = {
     { at: t(12), kind: "hold_escalated", text: "升為行員核實（80 分）" },
   ],
   suggested_questions: ["可以提供裝潢公司的報價單或統一編號嗎？", "是誰給您這個帳號的？是在電話中給的嗎？"],
-  conversation: [],
+  conversation: [
+    { id: "cm1", role: "customer", text: "我要轉 50 萬給裝潢公司", at: t(10) },
+    { id: "cm2", role: "agent", text: "好的，我幫您準備好轉帳。在送出之前，銀行的安全檢查想先跟您確認幾件事。", at: t(10) },
+    { id: "cm3", role: "customer", text: "是裝潢公司，師傅說先付一半訂金", at: t(11) },
+    { id: "cm4", role: "agent", text: "了解。這個帳號是師傅當面給您的，還是電話或簡訊傳來的呢？", at: t(11) },
+    { id: "cm5", role: "customer", text: "他用簡訊傳給我的", at: t(12) },
+  ],
   created_at: t(10),
   updated_at: t(12),
+};
+
+export const sampleCases: Case[] = [
+  sampleCase,
+  {
+    id: "case-2",
+    customer_id: "cust-lin",
+    customer_name: "林○琴",
+    hold_ids: ["h7", "h8"],
+    priority: "high",
+    status: "open",
+    headline: "暫緩中，需行員核實：被擋後改匯另一個新帳戶，已併案",
+    proposal: { kind: "transfer", from_account_id: "a4", payee_id: "p-x2", amount: 200000, purpose: "投資" },
+    score: 75,
+    scam_type: "investment",
+    reasons: [
+      { code: "R01", points: 20, text: "收款帳戶 72 小時內新增", basis: "bank_verified" },
+      { code: "R12", points: 30, text: "有未結案的行員核實暫緩時，改匯 72 小時內新增的帳戶", basis: "bank_verified" },
+      {
+        code: "R07:high",
+        points: 25,
+        text: "語意判讀：被要求先繳保證金才能出金（高）",
+        basis: "ai_inference",
+        quote: "老師說要先繳 20 萬保證金才能把獲利領出來",
+      },
+      {
+        code: "Q:remote_instruction",
+        points: 0,
+        text: "有人透過電話或訊息指導操作，客戶沒見過對方",
+        basis: "customer_statement",
+        quote: "對方透過電話或訊息指導我，我沒見過他本人",
+      },
+    ],
+    payee: { nickname: "投資顧問", account_masked: "700-****-5518", verified_name: "王○豪", holder_type: "individual", added_at: t(-90) },
+    release_policy: "teller_only",
+    timeline: [
+      { at: t(-120), kind: "hold_created", text: "轉帳 NT$ 200,000 給 822-****-0912 暫緩（行員核實）" },
+      { at: t(-90), kind: "payee_added", text: "新增約定帳戶 700-****-5518" },
+      { at: t(-5), kind: "transfer", text: "改匯 NT$ 200,000 給 700-****-5518" },
+      { at: t(-5), kind: "case_merged", text: "併入同一案件，暫緩" },
+    ],
+    suggested_questions: ["這位「老師」您見過本人嗎？", "對方有沒有要您不要告訴家人或行員？"],
+    conversation: [
+      { id: "x2", role: "external", text: "入帳備註：保證金專戶 請盡速匯款", at: t(-30) },
+      { id: "x1", role: "customer", text: "老師說要先繳 20 萬保證金才能把獲利領出來", at: t(-6) },
+    ],
+    created_at: t(-120),
+    updated_at: t(-5),
+  },
+  {
+    id: "case-3",
+    customer_id: "cust-wu",
+    customer_name: "吳○安",
+    hold_ids: ["h3"],
+    priority: "normal",
+    status: "open",
+    headline: "冷靜期中：客戶要求真人協助",
+    proposal: { kind: "transfer", from_account_id: "a5", payee_id: "p-car", amount: 500000, purpose: "買二手車" },
+    score: 65,
+    scam_type: "none",
+    reasons: [
+      { code: "R01", points: 20, text: "收款帳戶 72 小時內新增", basis: "bank_verified" },
+      { code: "R02", points: 20, text: "金額超過歷史單筆最高 3 倍", basis: "bank_verified" },
+      { code: "R03", points: 25, text: "24 小時內調高限額並轉給新收款人", basis: "bank_verified" },
+      { code: "Q:purpose", points: 0, text: "用途：向個人賣家買二手車", basis: "customer_statement", quote: "跟網路上的車主買中古車，已經看過車了" },
+    ],
+    payee: { nickname: "車主 陳先生", account_masked: "013-****-7720", verified_name: "陳○宏", holder_type: "individual", added_at: t(-1440) },
+    release_policy: "reevaluate",
+    earliest_reeval_at: t(14),
+    timeline: [
+      { at: t(-1440), kind: "payee_added", text: "新增約定帳戶 013-****-7720" },
+      { at: t(4), kind: "limit_raised", text: "每日轉帳限額 10 萬 → 60 萬" },
+      { at: t(8), kind: "hold_created", text: "進入冷靜期（65 分）" },
+      { at: t(9), kind: "escalate", text: "客戶按「找真人行員」" },
+    ],
+    suggested_questions: ["車子的行照與車主姓名一致嗎？", "您和賣家是在哪裡看車、怎麼約的？"],
+    conversation: [],
+    created_at: t(8),
+    updated_at: t(9),
+  },
+];
+
+export const sampleNotifications: ContactNotification[] = [
+  {
+    id: "n1",
+    customer_display_name: "陳○華",
+    message: "陳○華 有一筆交易暫緩中，請協助聯絡本人。",
+    customer_phone: "0912-345-678",
+    details: null,
+    case_id: "case-1",
+    created_at: t(12),
+  },
+];
+
+export const sampleDemoState: DemoState = {
+  now: t(0),
+  cooldown_seconds: 60,
+  customers: [
+    { id: "demo-elder", name: "陳○華（長輩）", scenario: "scam" },
+    { id: "demo-car", name: "吳○安（買車）", scenario: "car" },
+    { id: "demo-young", name: "林○琴", scenario: "baseline" },
+  ],
 };
