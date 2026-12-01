@@ -87,7 +87,16 @@ def process(
     release_hold = find_release(conn, customer_id, card.proposal_version, now, reservation=reservation)
     if reservation is not None and release_hold is None:
         raise conflict()
-    ctx = build_context(conn, customer_id, proposal, "confirm", now=now, inputs=inputs, reservation=reservation)
+    hold = bank.get_hold(conn, card.hold_id, customer_id=customer_id) if card.hold_id else None
+    automatic_clearance = (
+        hold and hold.status == "released" and hold.release is None
+        and hold.release_policy == "reevaluate" and inputs.questionnaire_complete
+        and hold.proposal_version == card.proposal_version
+    )
+    ctx = build_context(
+        conn, customer_id, proposal, "reevaluate" if automatic_clearance else "confirm",
+        now=now, inputs=inputs, reservation=reservation, hold_id=card.hold_id,
+    )
     previous_decision = card.guard.decision if card.guard else None
     card.guard = service.evaluate(conn, proposal, ctx)
     service.audit_decision(conn, customer_id, "customer", "verification_evaluated" if verify else "confirmation_evaluated",
@@ -183,7 +192,7 @@ def cancel(conn, customer_id, card_id):
 
     if card.hold_id and card.kind in ("cooldown", "questionnaire", "confirm") and card.status != "confirmed":
         for peer in service.hold_cards(conn, customer_id, card):
-            if peer.status in ("proposed", "held"):
+            if peer.status in ("proposed", "held", "answered"):
                 cancelled.setdefault(peer.id, peer)
     for peer in cancelled.values():
         previous, peer.status = peer.status, "cancelled"

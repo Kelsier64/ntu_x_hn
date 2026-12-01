@@ -1,5 +1,6 @@
 """Validate LLM evidence against the supplied conversation."""
 
+import json
 from typing import Literal
 
 from app.schemas import ConversationMessage, Evidence, SemanticResult
@@ -22,17 +23,31 @@ def quote_matches(quote: str, message: ConversationMessage | None) -> bool:
     return bool(message and quote.strip() and quote in message.text)
 
 
+def evidence_source(message: ConversationMessage | None, speaker: str | None = None) -> bool:
+    if message is None:
+        return False
+    if message.role == "customer":
+        return speaker != "screenshot"
+    if message.role != "external" or speaker not in (None, "screenshot"):
+        return False
+    try:
+        value = json.loads(message.text)
+    except ValueError:
+        return False
+    return isinstance(value, dict) and value.get("source") == "screenshot"
+
+
 def compute_semantic_level(
     result: SemanticResult,
     conversation: list[ConversationMessage],
-    *,
-    data_contradiction: bool = False,
 ) -> tuple[SemanticLevel, list[Evidence], str | None]:
     messages = {message.id: message for message in conversation}
     kept: dict[str, Evidence] = {}
     needs_clarification = False
     for evidence in result.evidence:
-        if not evidence.feature.strip() or not quote_matches(evidence.quote, messages.get(evidence.message_id)):
+        message = messages.get(evidence.message_id)
+        if (not evidence.feature.strip() or not evidence_source(message, evidence.speaker)
+                or not quote_matches(evidence.quote, message)):
             continue
         if evidence.negated or evidence.relates_to_current_payment == "no":
             continue
@@ -51,7 +66,7 @@ def compute_semantic_level(
         level = "high"
     elif result.evidence and not kept:
         level = "unavailable"
-    elif scoring_features or data_contradiction:
+    elif scoring_features:
         level = "medium"
     else:
         level = "low"

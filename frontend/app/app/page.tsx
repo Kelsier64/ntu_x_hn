@@ -105,6 +105,41 @@ export default function CustomerApp() {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [items, cards]);
 
+  const pendingCare = Object.values(cards)
+    .filter((card) =>
+      card.kind === "questionnaire" && card.status === "answered" && card.guard?.release_policy === "reevaluate"
+      && Object.values(cards).some((peer) =>
+        peer.kind === "cooldown" && peer.status === "held" && peer.hold_id === card.hold_id
+        && peer.proposal_version === card.proposal_version,
+      ),
+    )
+    .map((card) => card.id).join(",");
+
+  useEffect(() => {
+    if (!pendingCare) return;
+    let live = true;
+    let pending = false;
+    const tick = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const ids = pendingCare.split(",");
+        const results = await Promise.allSettled(ids.map((id) => answerCard({ id }, [])));
+        if (!live) return;
+        for (const result of results) {
+          if (result.status === "fulfilled" && result.value.next_cards.length) {
+            putCard(result.value.card);
+            result.value.next_cards.forEach(putCard);
+          }
+        }
+      } finally {
+        pending = false;
+      }
+    };
+    const timer = window.setInterval(tick, 1500);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [pendingCare, putCard]);
+
   const say = async (text: string, cardId: string | null = null) => {
     setNotice(null);
     setItems((list) => [...list, { kind: "msg", msg: { id: `local-${Date.now()}`, role: "customer", text, at: new Date().toISOString() } }]);

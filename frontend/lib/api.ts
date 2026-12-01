@@ -135,7 +135,7 @@ export const cancelCard = (card: Card) => api<{ card: Card }>(`/actions/${card.i
 export const verifyCard = (card: Card, code: string) =>
   api<ConfirmResult>(`/verify/${card.id}`, { method: "POST", body: JSON.stringify({ code }) });
 
-export const answerCard = (card: Card, answers: Answer[]) =>
+export const answerCard = (card: Pick<Card, "id">, answers: Answer[]) =>
   api<{ card: Card; next_cards: Card[] }>(`/cards/${card.id}/answer`, { method: "POST", body: JSON.stringify({ answers }) });
 
 export interface Summary {

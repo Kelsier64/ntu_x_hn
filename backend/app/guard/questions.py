@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+import re
 from unicodedata import normalize
 
 from app.schemas import Answer, GuardContext, GuardDecision, HoldRelease, PayeeFacts, Question, QuestionOption, ReasonItem
@@ -52,7 +53,7 @@ RELATIONSHIP = BankQuestion("relationship", "您是怎麼認識收款人的？",
     Option("family", "親友"),
     Option("online", "透過網路或社群認識"),
     Option("phone", "透過電話或簡訊聯絡"),
-    Option("business", "公司或店家"),
+    Option("business", "公司或店家", ("company", "institution")),
     Option("in_person", "其他當面認識的人"),
     Option("myself", "收款帳戶是我本人名下的", claims_customer_name=True),
 ))
@@ -114,13 +115,26 @@ def _name_key(name: str) -> str:
 
 def _claim_issue(option: Option, payee: PayeeFacts, customer_name: str) -> tuple[str, str] | None:
     holder_type_mismatch = option.holder_types and payee.holder_type not in option.holder_types
-    if holder_type_mismatch and option.id == "pay_company":
+    if payee.holder_type in {"individual", "self"} and option.id in {"pay_company", "business"}:
         return "R11:relation_unverified", "銀行核驗的收款帳戶是個人帳戶，這筆款項與公司的收款關係需要行員核實。"
     if option.claims_customer_name:
         verified_name = _name_key(payee.verified_name)
         expected_name = _name_key(customer_name)
         if holder_type_mismatch or (verified_name and expected_name and verified_name != expected_name):
             return "R11:contradicts_fact", "銀行核驗的收款帳戶資料與您選擇的本人帳戶不符。"
+    return None
+
+
+def _answer_option(question: BankQuestion, answer: Answer) -> Option | None:
+    if answer.option_id is not None:
+        return next((option for option in question.options if option.id == answer.option_id), None)
+    if question.id not in {"purpose", "relationship"} or not answer.other_text:
+        return None
+    claim = normalize("NFKC", answer.other_text).strip(" 。！!")
+    if re.fullmatch(r"(?:是|轉到|轉給)?(?:我本人|我自己|本人|自己|我)(?:的|名下的?)?(?:另一個)?帳[戶號]", claim):
+        return RELATIONSHIP.options[-1]
+    if re.fullmatch(r"(?:是|付給?|支付|轉給)?(?:裝潢|裝修)?(?:公司|店家)(?:的款|的費用|款項|裝潢費)?", claim):
+        return PURPOSE.options[0]
     return None
 
 
@@ -143,17 +157,18 @@ def score_answers(
         question = ALL_QUESTIONS.get(answer.question_id)
         if question is None:
             continue
-        option = next((option for option in question.options if option.id == answer.option_id), None)
+        option = _answer_option(question, answer)
         if option is None:
             continue
         # Legacy answers lack a timestamp. Only the teller's verified reason
         # codes can account for one of those answers.
         covered = release.verified_reasons if release is not None and answer.answered_at is None else ()
         issue = _claim_issue(option, payee, customer_name)
-        if issue and "R11" not in covered and issue[0] not in covered:
+        if (issue and "R11" not in covered and issue[0] not in covered
+                and not any(reason.code == issue[0] for reason in contradictions)):
             code, text = issue
             contradictions.append(ReasonItem(
-                code=code, points=SCORES["R11"], basis="bank_verified", quote=option.label, text=text,
+                code=code, points=SCORES["R11"], basis="bank_verified", quote=answer.other_text or option.label, text=text,
             ))
         feature_points = SCORES["R12"].get(option.feature, 0)
         if feature_points and "R12" not in covered:

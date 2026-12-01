@@ -183,6 +183,7 @@ def _can_reevaluate(hold: Hold, ctx: GuardContext) -> bool:
         and (hold.earliest_reeval_at is None or ctx.now >= hold.earliest_reeval_at)
         and ctx.questionnaire_complete
         and not ctx.new_suspicious_events_since_hold
+        and ctx.semantic_status != "failed"
     )
 
 
@@ -424,5 +425,5 @@ def evaluate(proposal: Proposal, ctx: GuardContext) -> GuardDecision:
         reasons.extend(reason for _, reason in constraints)
     return _output(
         ctx, decision, layer, score, reasons, policy=policy, semantic_level=level, question=question,
-        background=decision == "step_up" and payee.prior_transfers == 0,
+        background=decision == "step_up" and payee.prior_transfers == 0 and not ctx.questionnaire_complete,
     )
