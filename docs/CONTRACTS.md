@@ -39,12 +39,12 @@
 
 | 方法與路徑 | 請求 | 回應 |
 |---|---|---|
-| `POST /chat` | `{ text, attachment_id? }` | SSE 串流（第 4 節）：`message.delta`…、`card`…、`message.done` |
+| `POST /chat` | `{ text, card_id?, attachment_id? }`；`card_id` 表示這段文字是在哪張卡片上輸入或點選的（例：在轉帳卡輸入「改成 3 萬」），Agent 以它為上下文產生新卡 | SSE 串流（第 4 節）：`message.delta`…、`card`…、`message.done` |
 | `GET /chat/history` | — | `{ messages: ConversationMessage[], cards: Card[] }` |
 | `POST /uploads` | multipart 圖片 | `{ attachment_id }` |
 | `GET /me/summary` | — | `{ customer, accounts[], recent_transactions[] }` |
 | `POST /cards/{id}/answer` | `AnswerRequest` | `{ card: Card, next_cards: Card[] }`；`free_text` 交回 Agent，不直接執行 |
-| `POST /actions/{card_id}/confirm` | `ConfirmRequest` | `ConfirmResult`；有未結案暫緩 → 409 並附暫緩卡；版本不符或卡片已處理 → 409；Agent token → 403 |
+| `POST /actions/{card_id}/confirm` | `ConfirmRequest` | `ConfirmResult`；有未結案暫緩 → 409 `{"detail": {"code": "hold_open", "cards": Card[]}}`（暫緩的冷靜卡與問題卡）；版本不符 → 409 `{"detail": {"code": "version_mismatch"}}`；卡片已處理 → 409 `{"detail": {"code": "card_closed"}}`；Agent token → 403 |
 | `POST /actions/{card_id}/cancel` | — | `{ card }`；暫緩只設 `transaction_cancelled`，不解除 |
 | `POST /verify/{card_id}` | `VerifyRequest` | `ConfirmResult`（驗證通過即執行，同一資料庫交易內完成） |
 
