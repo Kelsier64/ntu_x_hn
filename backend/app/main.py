@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from .agent.router import router as agent_router
 from .aws import WorkshopCredentialsError
 from .config import ai_mode, load_config, project_path
+from .cards.router import router as cards_router
+from .verify.router import router as verify_router
 
 load_config()
 database_path = project_path(os.getenv("SQLITE_PATH", ".cache/data/demo.sqlite3"))
@@ -42,3 +44,7 @@ def health():
     except sqlite3.Error as error:
         raise HTTPException(status_code=503, detail="SQLite unavailable") from error
     return {"status": "ok", "sqlite": "ok", "ai_mode": app.state.ai_mode}
+
+
+app.include_router(cards_router)
+app.include_router(verify_router)
