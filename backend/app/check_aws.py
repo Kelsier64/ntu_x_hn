@@ -6,13 +6,11 @@ import sys
 import zlib
 from collections.abc import Callable
 
-import boto3
-from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
-from .config import load_config, project_path
+from .aws import AWS_CONFIG, CREDENTIAL_ERROR_CODES, REFRESH_HINT, credentials_file, workshop_session
+from .config import load_config
 
-AWS_CONFIG = Config(connect_timeout=6, read_timeout=90, retries={"total_max_attempts": 1})
 RESULT_SCHEMA = {
     "type": "object",
     "properties": {"environment": {"type": "string"}},
@@ -25,7 +23,10 @@ def check(name: str, operation: Callable[[], None]) -> bool:
     try:
         operation()
     except ClientError as error:
-        print(f"{name}: AWS error {error.response['Error']['Code']}")
+        code = error.response["Error"]["Code"]
+        print(f"{name}: AWS error {code}")
+        if code in CREDENTIAL_ERROR_CODES:
+            print(f"  {REFRESH_HINT}")
         return False
     except RuntimeError as error:
         print(f"{name}: {error}")
@@ -136,6 +137,7 @@ def run_inference_checks(runtime, model_id: str) -> bool:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # Piped output on Windows defaults to cp1252.
     load_config()
     parser = argparse.ArgumentParser(description="Verify the competition account without creating AWS resources.")
     parser.add_argument("--region", default=os.getenv("AWS_REGION"))
@@ -151,16 +153,12 @@ def main() -> int:
     if args.invoke and not (args.model and args.account):
         parser.error("--invoke needs a verified workshop account ID and model ID.")
 
-    credentials_file = project_path(os.getenv("AWS_SHARED_CREDENTIALS_FILE", ".aws-local/credentials"))
-    if not credentials_file.is_file():
+    if not credentials_file().is_file():
         parser.error("Workshop credentials file is missing. See README.md.")
-    os.environ["AWS_SHARED_CREDENTIALS_FILE"] = str(credentials_file)
-    os.environ["AWS_EC2_METADATA_DISABLED"] = "true"
-    profile = os.getenv("AWS_PROFILE", "ntu-hn-workshop")
 
     def verify_identity() -> None:
         nonlocal session
-        session = boto3.Session(profile_name=profile, region_name=args.region)
+        session = workshop_session(args.region)
         credentials = session.get_credentials()
         if not credentials or credentials.method != "shared-credentials-file" or not credentials.token:
             raise RuntimeError("expected temporary workshop credentials in the local profile")

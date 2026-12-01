@@ -2,8 +2,10 @@ import os
 import sqlite3
 from contextlib import asynccontextmanager, closing
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
+from .aws import WorkshopCredentialsError
 from .config import ai_mode, load_config, project_path
 
 load_config()
@@ -24,6 +26,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="防詐守門網銀 Agent", lifespan=lifespan)
+
+
+@app.exception_handler(WorkshopCredentialsError)
+async def credentials_error(request: Request, error: WorkshopCredentialsError):
+    return JSONResponse(status_code=503, content={"detail": str(error), "error": "aws_credentials"})
 
 
 @app.get("/health")

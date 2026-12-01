@@ -69,4 +69,16 @@ npm --prefix frontend run dev
    uv run --directory backend --locked python -m app.check_aws --invoke --model '填入模型或推論 profile ID'
    ```
 
-短效憑證過期時，從 Workshop 更新同一檔案中的三個欄位。`.gitignore` 排除本機環境檔、憑證、資料庫和快取。使用合成資料進行開發，並在 2026/12/4 21:00（臺灣時間）競賽環境關閉前，把原始碼與合成評估成果保存在本機或團隊儲存庫。
+### 憑證過期時
+
+在 Workshop Studio 按 **Get AWS CLI credentials**，複製任一種格式（`[default]` 區塊、bash `export`、PowerShell `$Env:`、Windows `set` 或 JSON 都可以），然後執行：
+
+```powershell
+uv run --directory backend --locked python -m app.refresh_credentials
+```
+
+指令會從剪貼簿讀取憑證，先用 STS 確認有效且屬於 `.env` 的 Workshop 帳號，通過後才寫入 `.aws-local/credentials` 的 `[ntu-hn-workshop]`。驗證失敗時不會動到原本的檔案。
+
+後端一律透過 `app.bedrock.BedrockRuntime` 呼叫 Bedrock。它會在憑證檔變更後的下一次呼叫自動改用新憑證，不需要重開 uvicorn。憑證失效時，API 回傳 503 和 `"error": "aws_credentials"`，前端可據此提示更新。只有報名信箱持有人能登入 Workshop Studio，Demo 前由此人先更新一次憑證。
+
+`.gitignore` 排除本機環境檔、憑證、資料庫和快取。使用合成資料進行開發，並在 2026/12/4 21:00（臺灣時間）競賽環境關閉前，把原始碼與合成評估成果保存在本機或團隊儲存庫。
