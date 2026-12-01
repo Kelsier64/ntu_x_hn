@@ -175,7 +175,7 @@ def test_guard_r10_uses_bank_recurring_payment_match():
 ])
 def test_guard_r11_verified_type_and_name_or_unverified(option, holder_type, name, expected):
     decision = evaluate(PROPOSAL, context(
-        answers=[Answer(question_id="purpose", option_id=option, other_text="裝潢公司")],
+        answers=[Answer(question_id="purpose", option_id=option, other_text="給兒子" if option is None else None)],
         payee={"holder_type": holder_type, "verified_name": name},
     ))
     assert points(decision, "R11") == expected

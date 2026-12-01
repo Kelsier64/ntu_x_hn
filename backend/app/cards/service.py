@@ -9,8 +9,7 @@ from app.core import bank, clock
 
 from . import display, storage
 from .context import (
-    GuardInputs, build_context as build_context, find_release, proposal_version, save_guard_inputs,
-    source_account_id,
+    GuardInputs, build_context as build_context, find_release, proposal_version, save_guard_inputs, source_account_id,
 )
 
 CONFIRM_TTL = timedelta(minutes=15)
@@ -74,6 +73,7 @@ def audit_decision(conn, customer_id, actor, action, card, ctx):
     bank.append_audit(conn, customer_id, actor, action, ctx.now, data={
         "card_id": card.id, "proposal_version": card.proposal_version,
         "guard": card.guard.model_dump(mode="json"),
+        "semantic": ctx.semantic.model_dump(mode="json") if ctx.semantic else None,
     })
 
 
@@ -95,7 +95,10 @@ def open_or_merge_case(conn, hold: s.Hold, card: s.Card, ctx: s.GuardContext) ->
         key=lambda item: item.at,
     )
     reasons = {reason.code: reason for reason in [*(case.reasons if case else []), *decision.reasons]}
-    first = next((reason.text for reason in decision.reasons if reason.points > 0), "請協助確認這筆轉帳。")
+    first = next(
+        (reason.text for reason in decision.reasons if reason.code.startswith(("R11:", "R12", "R04", "R07:high"))),
+        next((reason.text for reason in decision.reasons if reason.points > 0), "請協助確認這筆轉帳。"),
+    )
     payee = bank.get_payee(conn, hold.customer_id, ctx.payee.payee_id) if ctx.payee else None
     record = s.Case(
         id=case.id if case else uuid4().hex, customer_id=hold.customer_id, customer_name=ctx.customer.name,
@@ -111,7 +114,7 @@ def open_or_merge_case(conn, hold: s.Hold, card: s.Card, ctx: s.GuardContext) ->
         headline=f"暫緩中，請行員協助核實：{first}", proposal=card.proposal,
         score=decision.score, reasons=list(reasons.values()), timeline=timeline,
         suggested_questions=[question.text for question in guard.select_questions(decision, ctx)],
-        conversation=ctx.conversation, feedback=case.feedback if case else None,
+        conversation=bank.list_messages(conn, hold.customer_id), feedback=case.feedback if case else None,
         created_at=case.created_at if case else ctx.now, updated_at=ctx.now,
     )
     bank.save_case(conn, record, payee_key=hold.payee_key)
@@ -170,6 +173,8 @@ def create_hold_cards(conn, card: s.Card, ctx: s.GuardContext, inputs: GuardInpu
         )
     elif decision.release_policy == "teller_only":
         hold.release_policy = "teller_only"
+    if hold.status == "released" and hold.release is None:
+        hold.status = "open"
 
     if hold.release_policy == "teller_only":
         hold.case_id = open_or_merge_case(conn, hold, card, ctx).id
@@ -181,34 +186,47 @@ def create_hold_cards(conn, card: s.Card, ctx: s.GuardContext, inputs: GuardInpu
 
     supersede_hold_cards(conn, customer_id, card.model_copy(update={"hold_id": hold.id}))
 
+    cooldown = cooldown_view(card, hold)
+    questionnaire = _questionnaire(
+        card.model_copy(update={"id": uuid4().hex, "hold_id": hold.id, "expires_at": None}), ctx,
+    )
+    questionnaire_inputs = inputs.model_copy(update={
+        "questionnaire_complete": False, "answer_next_ids": [], "inherited_answer_count": len(inputs.answers),
+    })
+    for item in (cooldown, questionnaire):
+        bank.save_card(conn, customer_id, item)
+        save_guard_inputs(conn, item.id, questionnaire_inputs)
+    return [cooldown, questionnaire]
+
+
+def cooldown_view(card, hold, *, questionnaire_complete=False):
     teller = hold.release_policy == "teller_only"
     steps = (
-        ["請回答下方幾個問題，讓行員了解這筆款項。", "行員核實後會告訴您下一步。"]
-        if teller else
-        ["請回答下方幾個問題，讓我們了解這筆款項。", "冷靜期結束後，銀行會重新評估這筆轉帳。"]
+        ["銀行已收到您的回答。"]
+        if questionnaire_complete else ["請回答下方幾個問題，讓我們了解這筆款項。"]
     )
-    cooldown = card.model_copy(update={
+    steps.append("行員會致電與您確認這筆款項。" if teller else "冷靜期結束後，銀行會重新評估這筆轉帳。")
+    data = {"rows": card.data["rows"], "steps": steps}
+    if not teller and hold.earliest_reeval_at is not None:
+        data["until"] = hold.earliest_reeval_at.isoformat()
+    return card.model_copy(update={
         "kind": "cooldown", "status": "held", "title": "這筆轉帳先暫緩",
         "body": "這筆款項還沒轉出。我們想多了解一點，您也可以請行員陪您確認。",
         "hold_id": hold.id, "required": False, "expires_at": None,
         "options": [display.ESCALATE, s.CardOption(id="acknowledge", label="我了解了", action="message")],
-        "data": {"rows": card.data["rows"], "until": (hold.earliest_reeval_at or ctx.now).isoformat(), "steps": steps},
+        "data": data,
     })
-    questionnaire = _questionnaire(
-        card.model_copy(update={"id": uuid4().hex, "hold_id": hold.id, "expires_at": None}), ctx,
-    )
-    for item in (cooldown, questionnaire):
-        bank.save_card(conn, customer_id, item)
-        save_guard_inputs(conn, item.id, inputs)
-    return [cooldown, questionnaire]
 
 
 def _questionnaire(card, ctx):
     questions = guard.select_questions(card.guard, ctx)
     background = card.hold_id is None
+    body = "請告訴我們這筆款項的背景，您也可以請行員協助。"
+    if card.guard.release_policy == "teller_only":
+        body = "請告訴我們這筆款項的背景，行員會致電與您確認。"
     return card.model_copy(update={
         "kind": "questionnaire", "title": "想和您確認這筆款項",
-        "body": "請告訴我們這筆款項的背景，您也可以請行員協助。",
+        "body": body,
         "status": "proposed", "required": True, "questions": questions[:1] if background else questions,
         "options": [display.ESCALATE, display.CANCEL], "data": {},
     })
@@ -258,28 +276,19 @@ def _supersede(conn, customer_id, version, actor, replaces_card_id, now):
 def propose(
     customer_id: str, proposal: s.Proposal, actor: s.Actor, *,
     semantic: s.SemanticResult | None = None, semantic_status: s.SemanticStatus | None = None,
-    replaces_card_id: str | None = None,
+    replaces_card_id: str | None = None, message_ids: list[str] | None = None,
 ) -> s.Card:
     """Create an owner-bound proposal. A held proposal returns its cooldown card."""
     with storage.write() as conn:
         now = clock.now(conn)
-        inputs = GuardInputs(semantic=semantic, semantic_status=semantic_status or (
+        inputs = GuardInputs(semantic=semantic, message_ids=message_ids, semantic_status=semantic_status or (
             "sufficient" if semantic else "not_run"
         ))
         ctx = build_context(conn, customer_id, proposal, "propose", now=now, inputs=inputs)
         decision = evaluate(conn, proposal, ctx)
         version = proposal_version(customer_id, proposal)
         _supersede(conn, customer_id, version, actor, replaces_card_id, now)
-        title, rows = display.proposal_display(conn, customer_id, proposal)
-        card = s.Card(
-            id=uuid4().hex, kind="confirm", title=title, body="請確認下方資料，再決定是否繼續。",
-            status="proposed", created_at=now, expires_at=now + CONFIRM_TTL, guard=decision,
-            proposal=proposal, proposal_version=version, data={"rows": rows},
-            options=[
-                s.CardOption(id="confirm", label="確認", action="confirm"),
-                s.CardOption(id="edit", label="修改", action="message"), display.CANCEL,
-            ],
-        )
+        card = confirm_card(conn, customer_id, proposal, now, version, decision)
         if decision.decision in ("cooldown", "reject"):
             card, _ = create_hold_cards(conn, card, ctx, inputs)
         else:
@@ -294,6 +303,17 @@ def propose(
             save_guard_inputs(conn, card.id, inputs)
         audit_decision(conn, customer_id, actor, "proposal_evaluated", card, ctx)
         return card
+
+
+def confirm_card(conn, customer_id, proposal, now, version, decision, *, hold_id=None):
+    title, rows = display.proposal_display(conn, customer_id, proposal)
+    return s.Card(
+        id=uuid4().hex, kind="confirm", title=title, body="請確認下方資料，再決定是否繼續。",
+        status="proposed", created_at=now, expires_at=now + CONFIRM_TTL, guard=decision,
+        proposal=proposal, proposal_version=version, hold_id=hold_id, data={"rows": rows},
+        options=[s.CardOption(id="confirm", label="確認", action="confirm"),
+                 s.CardOption(id="edit", label="修改", action="message"), display.CANCEL],
+    )
 
 
 def record_cancel(conn, customer_id: str, card: s.Card, now) -> None:

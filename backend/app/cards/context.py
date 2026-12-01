@@ -22,6 +22,9 @@ class GuardInputs(BaseModel):
     semantic_status: s.SemanticStatus = "not_run"
     answers: list[s.Answer] = []
     questionnaire_complete: bool = False
+    message_ids: list[str] | None = None
+    answer_next_ids: list[str] = []
+    inherited_answer_count: int = 0
 
 
 def proposal_version(customer_id: str, proposal: s.Proposal) -> str:
@@ -40,6 +43,14 @@ def load_guard_inputs(conn: sqlite3.Connection, card_id: str) -> GuardInputs:
         return GuardInputs()
     row = conn.execute("SELECT data FROM card_inputs WHERE card_id = ?", (card_id,)).fetchone()
     return GuardInputs.model_validate_json(row["data"]) if row else GuardInputs()
+
+
+def assessment_messages(conn, customer_id, inputs: GuardInputs) -> list[s.ConversationMessage]:
+    messages = bank.list_messages(conn, customer_id)
+    if inputs.message_ids is None:
+        return messages
+    ids = set(inputs.message_ids)
+    return [message for message in messages if message.id in ids]
 
 
 def source_account_id(proposal: s.Proposal) -> str | None:
@@ -174,6 +185,14 @@ def build_context(
     release = None
     # C2 uses a content-only hash. Translate owner-bound records for its pure evaluator.
     holds = _hold_inputs(conn, customer_id, payee, version, guard_version, initialized)
+    if stage == "reevaluate" and hold_id and not any(hold.id == hold_id for hold in holds):
+        # Confirmation and OTP recheck this specific automatic clearance against
+        # current bank facts. Other proposals never inherit its R16 credit.
+        hold = bank.get_hold(conn, hold_id, customer_id=customer_id)
+        if (hold and hold.status == "released" and hold.release is None
+                and hold.release_policy == "reevaluate"
+                and hold.proposal_version == version and payee and hold.payee_key == payee.payee_key):
+            holds.append(hold.model_copy(update={"status": "open", "proposal_version": guard_version}))
     if release_hold and release_hold.release:
         release = release_hold.release.model_copy(update={"proposal_version": guard_version, "used": False})
         holds = [
@@ -199,7 +218,7 @@ def build_context(
         transfers_count_24h=bank.transfers_count_24h(conn, customer_id, now),
         recurring_payment_match=bool(payee and _recurring(conn, customer_id, payee.payee_key, proposal.amount, now)),
         predeclarations=bank.list_predeclarations(conn, customer_id),
-        open_holds=holds, release=release, conversation=bank.list_messages(conn, customer_id),
+        open_holds=holds, release=release, conversation=assessment_messages(conn, customer_id, inputs),
         new_suspicious_events_since_hold=bool(evaluated_hold and _has_new_events(conn, evaluated_hold, now)),
-        **inputs.model_dump(),
+        **inputs.model_dump(exclude={"message_ids", "answer_next_ids", "inherited_answer_count"}),
     )

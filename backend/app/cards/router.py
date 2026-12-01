@@ -1,17 +1,53 @@
 from contextlib import closing
 import json
+import os
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import ConfigDict
 from starlette.concurrency import run_in_threadpool
 
 from app import schemas as s
+from app.agent.router import ChatRequest, get_proposer, get_runtime, run_turn
+from app.agent.tools import Proposer
+from app.bedrock import BedrockRuntime
 from app.core import bank, db
 
-from . import actions, storage, uploads
+from . import actions, answers, storage, uploads
 from .auth import Customer
 
 router = APIRouter()
+
+
+@router.post("/cards/{card_id}/answer")
+def answer(
+    card_id: str, body: s.AnswerRequest, request: Request, customer_id: Customer,
+    proposer: Annotated[Proposer, Depends(get_proposer)],
+    runtime: Annotated[BedrockRuntime, Depends(get_runtime)],
+) -> answers.AnswerResult:
+    mode = request.app.state.ai_mode
+    if body.free_text is not None:
+        with closing(db.connect()) as conn:
+            card = actions.owned_card(conn, customer_id, card_id)
+            if not card.allow_free_text or card.kind == "verify":
+                raise actions.conflict()
+    if body.answers or body.free_text is None:
+        result = answers.submit(
+            customer_id, card_id, body.answers, mode=mode, runtime=runtime, model_id=os.getenv("BEDROCK_MODEL_ID", ""),
+        )
+        if body.free_text is None:
+            return result
+        next_cards = {card.id: card for card in result.next_cards}
+    else:
+        next_cards = {}
+    for event in run_turn(ChatRequest(text=body.free_text, card_id=card_id), customer_id, proposer, mode, runtime):
+        if event.type == "error":
+            raise HTTPException(422, event.data["message"])
+        if event.type in {"card", "card.updated"} and event.data["id"] != card_id:
+            card = s.Card.model_validate(event.data)
+            next_cards[card.id] = card
+    with closing(db.connect()) as conn:
+        return answers.AnswerResult(actions.owned_card(conn, customer_id, card_id), list(next_cards.values()))
 
 
 class ConfirmBody(s.ConfirmRequest):

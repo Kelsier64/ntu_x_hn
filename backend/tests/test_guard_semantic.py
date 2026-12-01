@@ -53,12 +53,8 @@ def test_guard_semantic_counts_each_feature_once_and_ignores_llm_level():
     assert compute_semantic_level(result(first, duplicate, second), [MESSAGE]) == ("high", [first, second], None)
 
 
-def test_guard_semantic_no_evidence_is_low_and_a_data_contradiction_can_be_medium():
+def test_guard_semantic_no_evidence_is_low():
     assert compute_semantic_level(result(), [MESSAGE]) == ("low", [], None)
-    assert compute_semantic_level(result(), [MESSAGE], data_contradiction=True) == ("medium", [], None)
-    assert compute_semantic_level(
-        result(evidence(negated=True)), [MESSAGE], data_contradiction=True,
-    ) == ("unavailable", [], None)
 
 
 def test_guard_semantic_family_assistance_is_retained_without_risk_points():

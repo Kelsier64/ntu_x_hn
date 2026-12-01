@@ -10,7 +10,10 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from app import schemas
+from app.bedrock import BedrockRuntime
 from app.core import bank, clock, db
+
+from . import semantic
 
 
 class Proposer(Protocol):
@@ -21,15 +24,35 @@ class Proposer(Protocol):
 
 
 class CardsProposer:
+    def __init__(
+        self, *, mode: str = "offline", runtime: BedrockRuntime | None = None,
+        model_id: str = "", message_id: str | None = None,
+    ) -> None:
+        self.mode = mode
+        self.runtime = runtime
+        self.model_id = model_id
+        self.message_id = message_id
+
     def propose(
         self, customer_id: str, proposal: schemas.Proposal, actor: schemas.Actor = "agent",
         *, replaces_card_id: str | None = None,
     ) -> schemas.Card:
         from app.cards import propose
+        from app.cards.context import load_guard_inputs
 
-        if replaces_card_id is not None:
+        if not isinstance(proposal, schemas.TransferProposal) or self.message_id is None:
             return propose(customer_id, proposal, actor=actor, replaces_card_id=replaces_card_id)
-        return propose(customer_id, proposal, actor=actor)
+        ids = {self.message_id}
+        with closing(db.connect()) as conn:
+            if replaces_card_id and bank.get_card(conn, replaces_card_id, customer_id=customer_id):
+                previous = load_guard_inputs(conn, replaces_card_id)
+                ids.update(previous.message_ids or ())
+            messages = [message for message in bank.list_messages(conn, customer_id) if message.id in ids]
+        result, status = semantic.extract(messages, self.mode, self.runtime, self.model_id)
+        return propose(
+            customer_id, proposal, actor=actor, replaces_card_id=replaces_card_id,
+            semantic=result, semantic_status=status, message_ids=[message.id for message in messages],
+        )
 
 
 class ToolError(ValueError):

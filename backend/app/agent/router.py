@@ -75,11 +75,11 @@ def _encode(event: StreamEvent) -> str:
     return f"event: {event.type}\ndata: {data}\n\n"
 
 
-def _error(code: str, message: str) -> Iterator[str]:
-    yield _encode(StreamEvent(type="error", data={"code": code, "message": message}))
+def _error(code: str, message: str) -> Iterator[StreamEvent]:
+    yield StreamEvent(type="error", data={"code": code, "message": message})
 
 
-def _card_events(customer_id: str, card: Card, context_card: Card | None) -> Iterator[str]:
+def _card_events(customer_id: str, card: Card, context_card: Card | None) -> Iterator[StreamEvent]:
     updated = None
     companions = []
     if context_card is not None or card.kind == "cooldown":
@@ -93,15 +93,18 @@ def _card_events(customer_id: str, card: Card, context_card: Card | None) -> Ite
                     and other.proposal_version == card.proposal_version
                 ]
     if updated is not None and updated.status != context_card.status:
-        yield _encode(StreamEvent(type="card.updated", data=updated.model_dump(mode="json")))
+        yield StreamEvent(type="card.updated", data=updated.model_dump(mode="json"))
     for item in (card, *companions):
-        yield _encode(StreamEvent(type="card", data=item.model_dump(mode="json")))
+        yield StreamEvent(type="card", data=item.model_dump(mode="json"))
 
 
-def _stream(
+def _turn_events(
     customer_id: str, customer_message_id: str, text: str, proposer: Proposer, mode: str, runtime: BedrockRuntime,
     context_card: Card | None,
-) -> Iterator[str]:
+) -> Iterator[StreamEvent]:
+    model_id = os.getenv("BEDROCK_MODEL_ID", "")
+    if type(proposer) is CardsProposer:
+        proposer = CardsProposer(mode=mode, runtime=runtime, model_id=model_id, message_id=customer_message_id)
     tools = AgentTools(customer_id, proposer, can_escalate=offline.wants_human(text), context_card=context_card)
     if mode == "offline":
         reply = offline.reply(text, tools)
@@ -112,7 +115,7 @@ def _stream(
         if not turn_end:
             yield from _error("conversation_reset", "對話已重設，請重新送出您的訊息。")
             return
-        reply = loop.reply(history[:turn_end], tools, runtime, os.environ["BEDROCK_MODEL_ID"])
+        reply = loop.reply(history[:turn_end], tools, runtime, model_id)
 
     message_id = f"m-{uuid4().hex}"
     chunks = []
@@ -126,15 +129,15 @@ def _stream(
                 yield from _card_events(customer_id, item, context_card)
             else:
                 chunks.append(item)
-                yield _encode(StreamEvent(type="message.delta", data={"message_id": message_id, "text": item}))
+                yield StreamEvent(type="message.delta", data={"message_id": message_id, "text": item})
         if not chunks and error_event is None:
             text = "請查看本輪的卡片，或告訴我還需要什麼協助。"
             chunks.append(text)
-            yield _encode(StreamEvent(type="message.delta", data={"message_id": message_id, "text": text}))
+            yield StreamEvent(type="message.delta", data={"message_id": message_id, "text": text})
     except ToolError:
         text = "我無法準備這筆申請，請確認提供的資料。"
         chunks.append(text)
-        yield _encode(StreamEvent(type="message.delta", data={"message_id": message_id, "text": text}))
+        yield StreamEvent(type="message.delta", data={"message_id": message_id, "text": text})
     except (HTTPException, ImportError, LookupError):
         error_event = StreamEvent(type="error", data={"code": "proposal_unavailable", "message": "目前無法準備卡片，請稍後再試。"})
     finally:
@@ -142,9 +145,30 @@ def _stream(
         if chunks:
             _add_message(customer_id, message_id, "agent", "".join(chunks))
     if error_event:
-        yield _encode(error_event)
+        yield error_event
     else:
-        yield _encode(StreamEvent(type="message.done", data={"message_id": message_id}))
+        yield StreamEvent(type="message.done", data={"message_id": message_id})
+
+
+def run_turn(
+    body: ChatRequest, customer_id: str, proposer: Proposer, mode: str, runtime: BedrockRuntime,
+) -> Iterator[StreamEvent]:
+    text = normalize("NFKC", body.text).strip()
+    if CODE_ONLY.fullmatch(text) or VERIFICATION_CODE.search(text):
+        return _error("verification_in_chat", "請在銀行驗證卡上輸入驗證碼。")
+    elif body.attachment_id is not None:
+        return _error("attachment_unavailable", "目前無法在對話中讀取附件，請使用文字說明。")
+    elif not text:
+        return _error("empty_message", "請輸入您想查詢的內容。")
+    context_card = None
+    if body.card_id is not None:
+        with closing(db.connect()) as conn:
+            context_card = bank.get_card(conn, body.card_id, customer_id=customer_id)
+        if context_card is None:
+            raise HTTPException(404, "Card not found")
+    message_id = f"m-{uuid4().hex}"
+    _add_message(customer_id, message_id, "customer", body.text)
+    return _turn_events(customer_id, message_id, text, proposer, mode, runtime, context_card)
 
 
 @router.post("/chat")
@@ -153,24 +177,8 @@ def chat(
     proposer: Annotated[Proposer, Depends(get_proposer)],
     runtime: Annotated[BedrockRuntime, Depends(get_runtime)],
 ) -> StreamingResponse:
-    text = normalize("NFKC", body.text).strip()
-    if CODE_ONLY.fullmatch(text) or VERIFICATION_CODE.search(text):
-        events = _error("verification_in_chat", "請在銀行驗證卡上輸入驗證碼。")
-    elif body.attachment_id is not None:
-        events = _error("attachment_unavailable", "目前無法在對話中讀取附件，請使用文字說明。")
-    elif not text:
-        events = _error("empty_message", "請輸入您想查詢的內容。")
-    else:
-        context_card = None
-        if body.card_id is not None:
-            with closing(db.connect()) as conn:
-                context_card = bank.get_card(conn, body.card_id, customer_id=customer_id)
-            if context_card is None:
-                raise HTTPException(404, "Card not found")
-        message_id = f"m-{uuid4().hex}"
-        _add_message(customer_id, message_id, "customer", body.text)
-        events = _stream(customer_id, message_id, text, proposer, request.app.state.ai_mode, runtime, context_card)
-    return StreamingResponse(events, media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+    events = run_turn(body, customer_id, proposer, request.app.state.ai_mode, runtime)
+    return StreamingResponse(map(_encode, events), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/chat/history")
