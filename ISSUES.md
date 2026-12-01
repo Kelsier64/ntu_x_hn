@@ -1,4 +1,3 @@
 # Open issues
 
 - **Codex sandbox leaves undeletable folders.** A write-mode run creates `.cache/agent-work/<topic>/.cache/pytest-tmp` with an ACL the host user cannot delete (Access denied), so `git worktree remove` fails after the task lands (seen for c2-guard, 2026-12-02). The folders are under ignored `.cache/` and harmless; `git worktree prune` clears the Git side. Unknown: whether deleting needs `takeown` with admin rights.
-- **Core tests need a scratch parent in a fresh worktree.** Run `scripts/test.ps1` after setup in a checkout with no `.cache/`. Pytest tries to create `.cache/pytest-tmp` and all 17 core tests fail during fixture setup with WinError 3. Creating the ignored `.cache/` directory and rerunning `scripts/test.ps1 -TestFilter core` passed all 17. The test runner still needs to create the parent on a fresh checkout.

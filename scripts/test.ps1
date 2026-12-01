@@ -45,6 +45,8 @@ try {
         Invoke-Step 'setup frontend (npm ci)' { npm --prefix frontend ci --no-audit --no-fund }
     }
     if ($runBackend) {
+        # pytest's --basetemp (backend/pyproject.toml) needs the ignored .cache/ parent to exist.
+        New-Item -ItemType Directory -Force (Join-Path $root '.cache') | Out-Null
         # `python -m pytest`, not the pytest.exe launcher: Windows Application Control blocks
         # console-script launchers inside the venv (os error 4551, 2026-12-02).
         $pytestArgs = @('run', '--directory', 'backend', '--locked', 'python', '-m', 'pytest', '-q')
