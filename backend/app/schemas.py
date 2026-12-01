@@ -99,6 +99,7 @@ class SemanticResult(BaseModel):
     llm_level: Literal["low", "medium", "high"]  # audit and comparison only
     analysis: str = ""
     suggested_question: str = ""
+    model_version: str | None = None  # filled by the caller for the audit log
 
 
 SemanticStatus = Literal["sufficient", "no_context", "failed", "not_run"]  # 5.4: kept apart
@@ -122,6 +123,7 @@ class Answer(BaseModel):
     question_id: str
     option_id: str | None = None
     other_text: str | None = None
+    answered_at: datetime | None = None  # set by the server; separates answers before and after a release
 
 
 # ---------------------------------------------------------------- guard input (DESIGN 5.1)
@@ -137,6 +139,7 @@ class PayeeFacts(BaseModel):
     prior_transfers: int  # completed transfers to this payee_key
     first_transfer_at: datetime | None = None
     watchlist: Literal["none", "suspicious", "formal_alert"] = "none"
+    watchlist_updated_at: datetime | None = None  # tells a listing after a teller release apart (5.5)
     institution: str | None = None  # registry match (R13), None when not in the registry
 
 
@@ -185,6 +188,7 @@ class GuardContext(BaseModel):
     transfers_to_payee_24h: int = 0  # amount already sent to this payee_key in 24 h (R02)
     transfers_count_24h: int = 0  # R15
     transferred_today: int = 0  # layer 1 daily limit: amount already sent today from this account
+    recurring_payment_match: bool = False  # R10: core found a recurring payment to this payee with a similar amount
     predeclarations: list[Predeclaration] = []
     open_holds: list[Hold] = []  # this customer's open holds (any payee)
     release: HoldRelease | None = None  # an unused teller release bound to this proposal (5.5)
@@ -228,6 +232,7 @@ class GuardDecision(BaseModel):
 
 
 class HoldRelease(BaseModel):
+    released_at: datetime
     by: str
     reason: str
     verified_reasons: list[str]

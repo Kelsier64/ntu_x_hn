@@ -8,8 +8,8 @@
 | 模組 | 對外提供 | 依賴 |
 |---|---|---|
 | `core/` | `db.connect()`、`seed.reset(scenario)`、`clock.now()`（可加速的模擬時鐘）、帳務讀寫函式（餘額、交易、約定、帳單、限額、事件） | 無 |
-| `guard/` | `evaluate(proposal: Proposal, ctx: GuardContext) -> GuardDecision`；`select_questions(decision, ctx) -> list[Question]`；`compute_semantic_level(result, conversation) -> (level, kept_evidence)` | 只依賴 `schemas`。**純函式**：不讀資料庫、不讀時鐘、不呼叫網路 |
-| `cards/` | `propose(customer_id, proposal, actor) -> Card`；`build_context(customer_id, proposal, stage) -> GuardContext`；確認、取消、回答端點 | `core`、`guard`、`verify`、`cases` |
+| `guard/` | `evaluate(proposal: Proposal, ctx: GuardContext) -> GuardDecision`；`select_questions(decision, ctx) -> list[Question]`；`compute_semantic_level(result, conversation) -> (level, kept_evidence, follow_up_question)` | 只依賴 `schemas`。**純函式**：不讀資料庫、不讀時鐘、不呼叫網路 |
+| `cards/` | `propose(customer_id, proposal, actor) -> Card`；`build_context(customer_id, proposal, stage) -> GuardContext`（負責算出 `transferred_today`、`recurring_payment_match`、`new_suspicious_events_since_hold`，並幫答案填 `answered_at`）；確認、取消、回答端點 | `core`、`guard`、`verify`、`cases` |
 | `verify/` | `issue(card_id) -> verify Card`；`check(card_id, code) -> bool` | `core` |
 | `agent/` | `POST /chat`；工具迴圈；`AI_MODE=offline` 的腳本化回應 | `core`（讀取）、`cards.propose`（提案）、`guard` 的語意判讀 prompt |
 | `cases/` | 建案、併案、行員處置、信任聯絡人通知、稽核紀錄 | `core` |
