@@ -186,7 +186,8 @@ function useCountdown(until?: string) {
 function CooldownBody({ card }: { card: Card }) {
   const left = useCountdown(card.data.until as string | undefined);
   const steps = (card.data.steps as string[]) ?? [];
-  const reasons = card.guard?.reasons.filter((r) => r.points > 0 || r.code.startsWith("L")) ?? [];
+  // CONTRACTS 5: the customer sees only scoring reasons. Layer flags (L2:open_hold, L2:explicit_cue) are for tellers.
+  const reasons = card.guard?.reasons.filter((r) => r.points > 0) ?? [];
   return (
     <div className="mt-3 space-y-3">
       <Rows rows={rowsOf(card)} />
