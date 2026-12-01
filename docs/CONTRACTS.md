@@ -44,7 +44,7 @@
 | `POST /uploads` | multipart 圖片 | `{ attachment_id }` |
 | `GET /me/summary` | — | `{ customer, accounts[], recent_transactions[] }` |
 | `POST /cards/{id}/answer` | `AnswerRequest` | `{ card: Card, next_cards: Card[] }`；`free_text` 交回 Agent，不直接執行 |
-| `POST /actions/{card_id}/confirm` | `ConfirmRequest` | `ConfirmResult`；有未結案暫緩 → 409 `{"detail": {"code": "hold_open", "cards": Card[]}}`（暫緩的冷靜卡與問題卡）；版本不符 → 409 `{"detail": {"code": "version_mismatch"}}`；卡片已處理 → 409 `{"detail": {"code": "card_closed"}}`；Agent token → 403 |
+| `POST /actions/{card_id}/confirm` | `ConfirmRequest` | `ConfirmResult`；有未結案暫緩 → 409 `{"detail": {"code": "hold_open", "cards": Card[]}}`（暫緩的冷靜卡與問題卡）；版本不符 → 409 `{"detail": {"code": "version_mismatch"}}`；卡片已處理 → 409 `{"detail": {"code": "card_closed"}}`；第 1 層擋下（`blocked`）→ 409，本體是 `ConfirmResult`（`status: "rejected"`，`card` 為說明卡，沒有 `detail`）；Agent token → 403。同一 `idempotency_key` 重送會拿到第一次的回應 |
 | `POST /actions/{card_id}/cancel` | — | `{ card }`；暫緩只設 `transaction_cancelled`，不解除 |
 | `POST /verify/{card_id}` | `VerifyRequest` | `ConfirmResult`（驗證通過即執行，同一資料庫交易內完成） |
 
