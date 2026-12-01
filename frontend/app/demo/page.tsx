@@ -212,9 +212,9 @@ export default function DemoPage() {
             </Pill>
           </Group>
 
-          <Group label={<span className="inline-flex items-center gap-1"><IconKey size={14} />驗證碼</span>}>
+          <Group label={<span className="inline-flex items-center gap-1"><IconKey size={14} />模擬簡訊驗證碼</span>}>
             <span
-              className={`amount rounded-lg px-2.5 py-1 text-[1rem] font-semibold tracking-[0.25em] ${otp ? "bg-gold text-ink" : "bg-white/10 text-brand-100"}`}
+              className={`amount rounded-lg px-3 py-0.5 text-[1.35rem] font-bold tracking-[0.2em] ${otp ? "bg-gold text-ink ring-2 ring-gold/40" : "bg-white/10 text-[1rem] text-brand-100"}`}
               title="客戶目前那張驗證卡的模擬 OTP（GET /demo/otp/{card_id}）"
             >
               {otp ?? "——"}

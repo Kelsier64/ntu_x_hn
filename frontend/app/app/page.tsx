@@ -22,7 +22,7 @@ import {
   type Summary,
 } from "@/lib/api";
 import { syncClock } from "@/lib/clock";
-import type { Answer, Card, CardOption, ConversationMessage } from "@/lib/contracts";
+import { isActionable, type Answer, type Card, type CardOption, type ConversationMessage } from "@/lib/contracts";
 
 /* Customer app (DESIGN 12.1 /app). The frontend makes no risk decisions; it only shows backend cards (12.2). */
 
@@ -247,9 +247,17 @@ export default function CustomerApp() {
   const account = summary?.accounts.find((a) => a.is_primary) ?? summary?.accounts[0];
   const accountLabel = account?.account_no ? `活期 ****${account.account_no.slice(-4)}` : "活期帳戶";
 
+  // The live verify card, if any: its code arrives as a simulated SMS banner (demo only, see SimulatedSms).
+  const liveVerifyId =
+    Object.values(cards)
+      .filter((c) => c.kind === "verify" && isActionable(c))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .at(-1)?.id ?? null;
+
   return (
     <div className="min-h-dvh md:flex md:items-center md:justify-center md:py-6">
-      <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-paper md:h-[860px] md:rounded-[2.2rem] md:border-[6px] md:border-ink md:shadow-[0_30px_60px_-30px_rgba(10,47,45,0.5)]">
+      <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-paper md:h-[860px] md:rounded-[2.2rem] md:border-[6px] md:border-ink md:shadow-[0_30px_60px_-30px_rgba(10,47,45,0.5)]">
+        {DEMO_SMS && liveVerifyId ? <SimulatedSms key={liveVerifyId} cardId={liveVerifyId} /> : null}
         <AppHeader name={summary?.customer.name ?? "您好"} balance={account ? money(account.balance) : "—"} account={accountLabel} elder={elder} onElder={setElder} />
         <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-4">
           {items.length === 0 ? (
@@ -276,6 +284,55 @@ export default function CustomerApp() {
         {notice ? <p className="border-t border-hold-100 bg-hold-50 px-4 py-2 text-[0.85rem] text-hold-700">{notice}</p> : null}
         <Composer onSend={(t) => say(t)} onShortcut={(s) => say(s)} />
       </div>
+    </div>
+  );
+}
+
+/*
+  Simulated SMS (V2 feedback: customers on /app alone could not find the code). The real bank sends the OTP by SMS,
+  outside the app and outside the agent. Here the demo console's GET /demo/otp/{card_id} stands in for the phone's
+  message app: the code is shown in a banner over the phone frame, never added to the chat, logs or agent input.
+  Turn it off with NEXT_PUBLIC_DEMO_SMS=off (for example when presenting /demo with the console pill instead).
+*/
+const DEMO_SMS = process.env.NEXT_PUBLIC_DEMO_SMS !== "off";
+
+function SimulatedSms({ cardId }: { cardId: string }) {
+  const [code, setCode] = useState<string | null>(null);
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    // The code exists as soon as the verify card does; retry briefly in case the card arrived first.
+    const load = (left: number) =>
+      demoApi
+        .otp(cardId)
+        .then((r) => alive && setCode(r.code))
+        .catch(() => {
+          if (alive && left > 0) window.setTimeout(() => load(left - 1), 1000);
+        });
+    load(3);
+    return () => {
+      alive = false;
+    };
+  }, [cardId]);
+  if (!code || !open) return null;
+  return (
+    <div
+      role="status"
+      className="card-in absolute inset-x-2 top-2 z-20 rounded-2xl border border-line bg-surface/95 px-3.5 py-2.5 shadow-[0_12px_30px_-12px_rgba(10,47,45,0.45)] backdrop-blur"
+    >
+      <div className="flex items-center gap-2 text-[0.72rem] text-muted">
+        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-ok-600 text-[0.65rem] font-bold text-white">訊</span>
+        <span className="font-medium text-ink">簡訊</span>
+        <span className="rounded bg-hold-100 px-1.5 text-[0.65rem] text-hold-700">模擬</span>
+        <span>現在</span>
+        <button type="button" aria-label="關閉模擬簡訊" onClick={() => setOpen(false)} className="ml-auto px-1 text-faint hover:text-ink">
+          ✕
+        </button>
+      </div>
+      <p className="mt-1 text-[0.9rem] leading-snug">
+        【示範銀行】您的驗證碼為 <span className="amount text-[1.1rem] font-semibold tracking-[0.15em]">{code}</span>，5 分鐘內有效。請勿告訴任何人，包括自稱銀行行員者。
+      </p>
+      <p className="mt-0.5 text-[0.68rem] text-faint">demo 模擬簡訊，非真實傳送</p>
     </div>
   );
 }
