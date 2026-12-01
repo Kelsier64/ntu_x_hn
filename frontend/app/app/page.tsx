@@ -1,0 +1,177 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { AppHeader, Bubble, Composer } from "@/components/app/PhoneShell";
+import { CardView, money } from "@/components/cards/CardView";
+import {
+  ApiError,
+  answerCard,
+  cancelCard,
+  confirmCard,
+  currentCustomer,
+  getHistory,
+  getSummary,
+  sendChat,
+  subscribe,
+  tokenFor,
+  verifyCard,
+  type StreamEvent,
+  type Summary,
+} from "@/lib/api";
+import type { Answer, Card, CardOption, ConversationMessage } from "@/lib/contracts";
+
+/* Customer app (DESIGN 12.1 /app). The frontend makes no risk decisions; it only shows backend cards (12.2). */
+
+type Item = { kind: "msg"; msg: ConversationMessage } | { kind: "card"; id: string };
+
+export default function CustomerApp() {
+  const [items, setItems] = useState<Item[]>([]);
+  const [cards, setCards] = useState<Record<string, Card>>({});
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  const putCard = useCallback((card: Card) => {
+    setCards((c) => ({ ...c, [card.id]: card }));
+    setItems((list) => (list.some((i) => i.kind === "card" && i.id === card.id) ? list : [...list, { kind: "card", id: card.id }]));
+  }, []);
+
+  const refreshSummary = useCallback(() => {
+    getSummary().then(setSummary).catch(() => undefined);
+  }, []);
+
+  const onEvent = useCallback(
+    (e: StreamEvent) => {
+      if (e.type === "message.delta") {
+        const { message_id, text } = e.data as { message_id: string; text: string };
+        setItems((list) => {
+          const at = list.findIndex((i) => i.kind === "msg" && i.msg.id === message_id);
+          if (at < 0) return [...list, { kind: "msg", msg: { id: message_id, role: "agent", text, at: new Date().toISOString() } }];
+          const next = [...list];
+          const cur = next[at] as Extract<Item, { kind: "msg" }>;
+          next[at] = { kind: "msg", msg: { ...cur.msg, text: cur.msg.text + text } };
+          return next;
+        });
+      } else if (e.type === "card" || e.type === "card.updated") {
+        putCard(e.data as unknown as Card);
+        if ((e.data as unknown as Card).status === "executed") refreshSummary();
+      } else if (e.type === "error") {
+        const code = String(e.data.code ?? "");
+        setNotice(code === "aws_credentials" ? "AI 服務的憑證過期了，請更新後再試。" : "連線有點問題，請稍後再試。");
+      }
+    },
+    [putCard, refreshSummary],
+  );
+
+  useEffect(() => {
+    refreshSummary();
+    getHistory()
+      .then((h) => {
+        const merged: (Item & { at: string })[] = [
+          ...h.messages.map((m) => ({ kind: "msg" as const, msg: m, at: m.at })),
+          ...h.cards.map((c) => ({ kind: "card" as const, id: c.id, at: c.created_at })),
+        ].sort((a, b) => a.at.localeCompare(b.at));
+        setCards(Object.fromEntries(h.cards.map((c) => [c.id, c])));
+        setItems(merged.map(({ at: _at, ...i }) => i as Item));
+      })
+      .catch(() => undefined);
+    return subscribe("customer", tokenFor("customer", currentCustomer()), onEvent);
+  }, [onEvent, refreshSummary]);
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
+  }, [items, cards]);
+
+  const say = async (text: string, cardId: string | null = null) => {
+    setNotice(null);
+    setItems((list) => [...list, { kind: "msg", msg: { id: `local-${Date.now()}`, role: "customer", text, at: new Date().toISOString() } }]);
+    setBusy(true);
+    try {
+      await sendChat(text, cardId, onEvent);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handle = async (fn: () => Promise<void>) => {
+    setNotice(null);
+    try {
+      await fn();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        const body = err.body as { detail?: { cards?: Card[] } | string } | null;
+        const held = typeof body?.detail === "object" ? body.detail.cards : undefined;
+        held?.forEach(putCard);
+        setNotice("這筆交易目前暫緩中，請先完成下方的確認。");
+      } else {
+        setNotice("操作沒有完成，請再試一次。");
+      }
+    }
+  };
+
+  const onOption = (card: Card, option: CardOption) =>
+    handle(async () => {
+      if (option.action === "confirm") {
+        const r = await confirmCard(card);
+        putCard(r.card);
+        if (r.next_card) putCard(r.next_card);
+        if (r.status === "executed") refreshSummary();
+      } else if (option.action === "cancel") {
+        const r = await cancelCard(card);
+        putCard(r.card);
+      } else {
+        await say(option.label, card.id);
+      }
+    });
+
+  const onAnswers = (card: Card, answers: Answer[]) =>
+    handle(async () => {
+      const r = await answerCard(card, answers);
+      putCard(r.card);
+      r.next_cards.forEach(putCard);
+    });
+
+  const onVerify = (card: Card, code: string) =>
+    handle(async () => {
+      const r = await verifyCard(card, code);
+      putCard(r.card);
+      if (r.next_card) putCard(r.next_card);
+      if (r.status === "executed") refreshSummary();
+    });
+
+  const account = summary?.accounts[0];
+
+  return (
+    <div className="min-h-dvh md:flex md:items-center md:justify-center md:py-6">
+      <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-paper md:h-[860px] md:rounded-[2.2rem] md:border-[6px] md:border-ink md:shadow-[0_30px_60px_-30px_rgba(10,47,45,0.5)]">
+        <AppHeader name={summary?.customer.name ?? "您好"} balance={account ? money(account.balance) : "—"} />
+        <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-4">
+          {items.length === 0 ? (
+            <Bubble role="agent">您好，我是示範銀行的 AI 助理。查餘額、轉帳、繳費都可以直接跟我說；會動到錢的操作，都會先請您確認。</Bubble>
+          ) : null}
+          {items.map((i) =>
+            i.kind === "msg" ? (
+              <Bubble key={i.msg.id} role={i.msg.role}>
+                {i.msg.text}
+              </Bubble>
+            ) : cards[i.id] ? (
+              <CardView
+                key={i.id}
+                card={cards[i.id]}
+                onOption={onOption}
+                onAnswers={onAnswers}
+                onVerify={onVerify}
+                onFreeText={(c, text) => say(text, c.id)}
+              />
+            ) : null,
+          )}
+          {busy ? <p className="pl-9 text-[0.8rem] text-faint">處理中…</p> : null}
+        </div>
+        {notice ? <p className="border-t border-hold-100 bg-hold-50 px-4 py-2 text-[0.85rem] text-hold-700">{notice}</p> : null}
+        <Composer onSend={(t) => say(t)} onShortcut={(s) => say(s)} />
+      </div>
+    </div>
+  );
+}

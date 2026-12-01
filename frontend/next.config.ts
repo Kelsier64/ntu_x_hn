@@ -4,7 +4,8 @@ const config: NextConfig = {
   agentRules: false,
   async rewrites() {
     const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
-    return [{ source: "/api/health", destination: `${backend}/health` }];
+    // Every backend route is reached as /api/<route> (docs/CONTRACTS.md section 3).
+    return [{ source: "/api/:path*", destination: `${backend}/:path*` }];
   },
 };
 
