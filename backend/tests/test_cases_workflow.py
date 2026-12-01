@@ -27,7 +27,8 @@ def scam_case(client):
 
 
 def release(client, case, **updates):
-    return client.post(f"/teller/cases/{case['id']}/release", headers=TELLER, json=RELEASE | updates)
+    body = RELEASE | {"proposal_version": case["proposal_version"]} | updates
+    return client.post(f"/teller/cases/{case['id']}/release", headers=TELLER, json=body)
 
 
 def released_draft(client, cooldown):
@@ -53,6 +54,7 @@ def test_cases_scam_teller_callback_shows_verified_holder_and_evidence(client):
         ))
     detail = client.get(f"/teller/cases/{case['id']}", headers=TELLER).json()
     assert detail["hold_ids"] == [cooldown.hold_id]
+    assert detail["proposal_version"] == case["proposal_version"] == cooldown.proposal_version
     assert detail["priority"] == "high" and detail["headline"]
     assert detail["score"] == 80 and detail["release_policy"] == "teller_only"
     assert detail["payee"]["verified_name"] == "杜允森" and detail["payee"]["holder_type"] == "individual"
@@ -72,6 +74,7 @@ def test_cases_release_is_single_use_within_24_hours_and_binds_proposal(client):
     assert release(client, case, reason="  ").status_code == 422
     authorized = release(client, case)
     assert authorized.status_code == 200, authorized.text
+    assert authorized.json()["proposal_version"] == case["proposal_version"]
     assert authorized.json()["status"] == "released" and balance() == before
     assert release(client, case).status_code == 409
     assert client.get("/teller/cases?status=open", headers=TELLER).json() == []
@@ -105,6 +108,24 @@ def test_cases_expired_release_cannot_authorize_transfer(client):
     assert propose(CUSTOMER, cooldown.proposal, "agent").kind == "cooldown"
 
 
+def test_cases_release_requires_reviewed_proposal_version(client):
+    cooldown, case = scam_case(client)
+    response = client.post(f"/teller/cases/{case['id']}/release", headers=TELLER, json=RELEASE)
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "proposal_version"]
+    assert get_hold(cooldown).release is None
+
+
+def test_cases_legacy_record_recovers_version_from_its_held_proposal(client):
+    cooldown, case = scam_case(client)
+    with closing(db.connect()) as conn:
+        conn.execute("UPDATE cases SET data = json_remove(data, '$.proposal_version') WHERE id = ?", (case["id"],))
+    listed, = client.get("/teller/cases?status=open", headers=TELLER).json()
+    detail = client.get(f"/teller/cases/{case['id']}", headers=TELLER).json()
+    assert listed["proposal_version"] == detail["proposal_version"] == cooldown.proposal_version
+    assert release(client, detail).status_code == 200
+
+
 def test_cases_release_rechecks_layer_one_formal_alert(client):
     cooldown, case = scam_case(client)
     assert release(client, case).status_code == 200
@@ -126,7 +147,9 @@ def test_cases_new_payee_retry_and_separate_teller_hold_merge_by_customer(client
     first, = client.get("/teller/cases?status=open", headers=TELLER).json()
     assert first["id"] == case["id"] and cooldown.hold_id == retry.hold_id
     assert first["proposal"]["payee_id"] == payee_id
-    assert release(client, case).json()["detail"]["code"] == "case_proposal_changed"
+    assert first["proposal_version"] == retry.proposal_version != case["proposal_version"]
+    stale = release(client, case)
+    assert stale.status_code == 409 and stale.json() == {"detail": {"code": "case_proposal_changed"}}
     assert get_hold(cooldown).release is None
     advance(3 * 24 * 60)
     separate = propose(CUSTOMER, rent(payee_id=urgent_payee, amount=500_000), "agent")
@@ -135,6 +158,17 @@ def test_cases_new_payee_retry_and_separate_teller_hold_merge_by_customer(client
     assert set(merged["hold_ids"]) == {retry.hold_id, separate.hold_id}
     assert merged["proposal"]["payee_id"] == urgent_payee
     assert len(notices(client)) == 1
+
+
+def test_cases_refreshed_teller_review_can_release_merged_retry(client):
+    cooldown, case = scam_case(client)
+    retry = propose(CUSTOMER, cooldown.proposal.model_copy(update={"amount": 490_000}), "agent")
+    current = client.get(f"/teller/cases/{case['id']}", headers=TELLER).json()
+    assert current["proposal_version"] == retry.proposal_version != case["proposal_version"]
+    result = release(client, current)
+    assert result.status_code == 200, result.text
+    assert get_hold(cooldown).release.proposal_version == current["proposal_version"]
+    assert released_draft(client, cooldown).proposal.amount == 490_000
 
 
 @pytest.mark.parametrize(("action", "status"), [("keep", "kept"), ("report", "reported")])
@@ -210,6 +244,7 @@ def test_cases_list_orders_priority_before_recency(client):
     urgent, normal = client.get("/teller/cases?status=open", headers=TELLER).json()
     assert urgent["id"] == case["id"] and urgent["priority"] == "urgent"
     assert normal["customer_id"] == "demo-customer-2" and normal["priority"] == "normal"
+    assert normal["proposal_version"] is None
 
 
 def test_cases_reset_removes_case_contact_grant_and_events(client):
@@ -227,7 +262,8 @@ def test_cases_reset_removes_case_contact_grant_and_events(client):
 def test_cases_teller_routes_reject_other_roles(client, token):
     for path in ("/teller/cases", "/teller/cases/example"):
         assert client.get(path, headers=token).status_code == 403
-    for action, body in (("release", RELEASE), ("keep", {"note": ""}), ("report", {"note": ""}),
+    for action, body in (("release", RELEASE | {"proposal_version": "example"}),
+                         ("keep", {"note": ""}), ("report", {"note": ""}),
                          ("feedback", {"feedback": "correct"})):
         assert client.post(f"/teller/cases/example/{action}", headers=token, json=body).status_code == 403
 

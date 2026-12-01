@@ -20,15 +20,26 @@ TIMELINE_LABELS = {
 PRIORITY = {"normal": 0, "high": 1, "urgent": 2}
 
 
+def restore_proposal_version(conn, case):
+    """Recover the reviewed version for cases saved before the field was added."""
+    if case.proposal is not None and case.proposal_version is None:
+        for card in reversed(bank.list_cards(conn, case.customer_id)):
+            if card.hold_id in case.hold_ids and card.proposal == case.proposal and card.proposal_version:
+                case.proposal_version = card.proposal_version
+                break
+    return case
+
+
 def list_cases(conn, status=None):
     return sorted(
-        bank.list_cases(conn, status=status),
+        (restore_proposal_version(conn, case) for case in bank.list_cases(conn, status=status)),
         key=lambda case: (PRIORITY[case.priority], case.updated_at, case.id),
         reverse=True,
     )
 
 
 def record(conn, case, actor, action, now, text, **data):
+    restore_proposal_version(conn, case)
     case.updated_at = now
     case.timeline.append(s.TimelineItem(at=now, kind=action, text=text))
     case.conversation = bank.list_messages(conn, case.customer_id)
@@ -76,7 +87,7 @@ def open_or_merge_case(conn, hold, card, ctx, suggested_questions, *, actor):
         priority="urgent" if decision.decision == "reject" or (case and case.priority == "urgent") else "high",
         status=case.status if case else "open",
         headline=case.headline if case and case.status != "open" else f"暫緩中，請行員協助核實：{first_reason}",
-        proposal=card.proposal,
+        proposal=card.proposal, proposal_version=card.proposal_version,
         score=decision.score, scam_type=ctx.semantic.scam_type if ctx.semantic else None,
         reasons=list(reasons.values()), timeline=timeline,
         suggested_questions=suggested_questions, conversation=conversation, feedback=case.feedback if case else None,

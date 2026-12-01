@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from app import schemas as s
 from app.core import bank, clock
 
-from .service import record
+from .service import record, restore_proposal_version
 
 RELEASE_TTL = timedelta(hours=24)
 EXPLICIT_REASONS = {"R04", "R07:high", "R11", "R12"}
@@ -18,7 +18,7 @@ def get_case(conn, case_id, *, customer_id=None):
     case = bank.get_case(conn, case_id, customer_id=customer_id)
     if case is None:
         raise HTTPException(404, "找不到這個案件")
-    return case
+    return restore_proposal_version(conn, case)
 
 
 def active_holds(conn, case):
@@ -29,31 +29,24 @@ def active_holds(conn, case):
 
 
 def release(conn, case_id, teller_id, request):
+    case = get_case(conn, case_id)
+    if request.proposal_version != case.proposal_version:
+        raise HTTPException(409, {"code": "case_proposal_changed"})
     reason = request.reason.strip()
     if not reason:
         raise HTTPException(422, "請填寫放行理由")
-    case = get_case(conn, case_id)
     if case.status != "open":
         raise HTTPException(409, "這個案件已處置")
     holds = {hold.id: hold for hold in active_holds(conn, case)}
     candidates = [
         card for card in bank.list_cards(conn, case.customer_id, status="held")
-        if card.kind == "cooldown" and card.hold_id in holds and card.proposal == case.proposal
+        if card.kind == "cooldown" and card.hold_id in holds
+        and card.proposal_version == case.proposal_version and card.proposal == case.proposal
     ]
     target = max(candidates, key=lambda card: card.created_at, default=None)
     if target is None:
         raise HTTPException(409, "目前沒有可放行的交易")
     hold = holds[target.hold_id]
-    versions_seen = conn.execute(
-        """SELECT COUNT(DISTINCT json_extract(data, '$.proposal_version')) FROM audit_log
-           WHERE customer_id = ? AND action IN ('case_created', 'case_updated')
-             AND json_extract(data, '$.case_id') = ?""",
-        (case.customer_id, case.id),
-    ).fetchone()[0]
-    # ReleaseRequest does not identify the version displayed to the teller.
-    # A delayed request for a case whose proposal changed cannot safely select it.
-    if versions_seen > 1 or (versions_seen == 0 and hold.proposal_version != target.proposal_version):
-        raise HTTPException(409, {"code": "case_proposal_changed"})
     now = clock.now(conn)
     completed = conn.execute("SELECT release_at FROM card_completed_releases WHERE hold_id = ?", (hold.id,)).fetchone()
     if (hold.release and now < hold.release.expires_at
@@ -73,7 +66,7 @@ def release(conn, case_id, teller_id, request):
 
     hold.release = s.HoldRelease(
         released_at=now, by=f"teller-{teller_id}", reason=reason, verified_reasons=verified,
-        proposal_version=target.proposal_version, expires_at=now + RELEASE_TTL,
+        proposal_version=request.proposal_version, expires_at=now + RELEASE_TTL,
     )
     bank.save_hold(conn, hold)
     bank.add_event(conn, s.Event(

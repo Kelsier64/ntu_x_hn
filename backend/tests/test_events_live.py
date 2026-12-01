@@ -73,11 +73,13 @@ def test_events_role_scoped_hold_case_and_contact_updates(client):
         notice_id, notice = event(contact, "contact.notification")
         _, updated = event(customer, "card.updated", where=lambda card: card["id"] == cooldown.id)
         assert updated["guard"]["release_policy"] == "teller_only"
+        assert case["proposal_version"] == cooldown.proposal_version
         assert notice["case_id"] == case["id"] and notice["details"] is None
         assert release(client, case).status_code == 200
         _, released = event(teller, "case.updated")
         _, draft = event(customer, "card.updated", where=lambda card: card["kind"] == "confirm")
         assert released["id"] == case["id"] and released["status"] == "released"
+        assert released["proposal_version"] == case["proposal_version"]
         assert draft["hold_id"] == cooldown.hold_id and draft["proposal_version"] == cooldown.proposal_version
 
     with subscribe(client, "teller", TELLER, after=created_id) as teller:

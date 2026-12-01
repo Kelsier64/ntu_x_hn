@@ -1,6 +1,6 @@
 # Open issues
 
-- **NEEDS_DECISION per-proposal teller approval after a case merges.** Open a teller case and retry with another amount or a recently added payee. The case keeps its ID and displays the new proposal. A delayed request with the original reason and verified codes is indistinguishable from approval of the new transfer because `ReleaseRequest` carries no proposal version. C6 returns 409 `case_proposal_changed` when the case has multiple proposal versions. Decide how the console sends the reviewed version with release, such as a version field or an HTTP precondition.
+- **The teller console still sends the old release request.** Open a held scam case in `/teller` and click release. The current frontend request omits `proposal_version` and the backend returns 422. The C6 endpoint tests verify that including the version allows release. Frontend integration timing is unconfirmed.
 
 - **Care follow-up has no scam knowledge base.** DESIGN 5.6 calls for a `search_scam_kb` follow-up after suspicious answers. Submit a company claim for a bank-verified personal account to see the teller callback cards and case. The existing agent tool allowlist has no KB tool. C5 reuses the normal chat turn for free text. KB ownership and delivery timing are unconfirmed.
 
