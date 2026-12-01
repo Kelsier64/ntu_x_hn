@@ -54,7 +54,7 @@
 |---|---|---|
 | `GET /teller/cases` | `?status=open` | `Case[]`，依優先度排序 |
 | `GET /teller/cases/{id}` | — | `Case` |
-| `POST /teller/cases/{id}/release` | `ReleaseRequest` | `Case`；建立單筆、限時、一次性的放行（5.5） |
+| `POST /teller/cases/{id}/release` | `ReleaseRequest`（帶行員看到的 `Case.proposal_version`） | `Case`；建立單筆、限時、一次性的放行（5.5）；案件的提案在行員看過之後被換掉（客戶改金額或改匯他戶）→ 409 `{"detail": {"code": "case_proposal_changed"}}`，行員要重新檢視 |
 | `POST /teller/cases/{id}/keep` | `{ note }` | `Case` |
 | `POST /teller/cases/{id}/report` | `{ note }` | `Case`（模擬報警） |
 | `POST /teller/cases/{id}/feedback` | `{ feedback: "correct" \| "false_positive" }` | `Case` |

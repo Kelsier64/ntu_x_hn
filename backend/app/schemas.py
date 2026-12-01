@@ -345,6 +345,7 @@ class Case(BaseModel):
     status: Literal["open", "released", "kept", "reported"]
     headline: str  # "暫緩中，需行員核實：收款帳戶在可疑名單"
     proposal: Proposal | None = None
+    proposal_version: str | None = None  # what the teller is reviewing; a release must echo it
     score: int
     scam_type: ScamType | None = None
     reasons: list[ReasonItem]
@@ -359,6 +360,7 @@ class Case(BaseModel):
 class ReleaseRequest(BaseModel):
     reason: str = Field(min_length=1)
     verified_reasons: list[str]
+    proposal_version: str  # the Case.proposal_version the teller reviewed; stale → 409 case_proposal_changed
 
 
 class ContactNotification(BaseModel):
