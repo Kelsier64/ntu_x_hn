@@ -1,0 +1,104 @@
+# 介面契約
+
+> 由 lead（Claude）維護。型別定義在 [backend/app/schemas.py](../backend/app/schemas.py)，本文件說明模組邊界、端點與事件。Codex 任務不改這兩個檔案；需要改時，在回報中提出。
+> 規格來源：[DESIGN.md](DESIGN.md)。
+
+## 1. 模組邊界
+
+| 模組 | 對外提供 | 依賴 |
+|---|---|---|
+| `core/` | `db.connect()`、`seed.reset(scenario)`、`clock.now()`（可加速的模擬時鐘）、帳務讀寫函式（餘額、交易、約定、帳單、限額、事件） | 無 |
+| `guard/` | `evaluate(proposal: Proposal, ctx: GuardContext) -> GuardDecision`；`select_questions(decision, ctx) -> list[Question]`；`compute_semantic_level(result, conversation) -> (level, kept_evidence)` | 只依賴 `schemas`。**純函式**：不讀資料庫、不讀時鐘、不呼叫網路 |
+| `cards/` | `propose(customer_id, proposal, actor) -> Card`；`build_context(customer_id, proposal, stage) -> GuardContext`；確認、取消、回答端點 | `core`、`guard`、`verify`、`cases` |
+| `verify/` | `issue(card_id) -> verify Card`；`check(card_id, code) -> bool` | `core` |
+| `agent/` | `POST /chat`；工具迴圈；`AI_MODE=offline` 的腳本化回應 | `core`（讀取）、`cards.propose`（提案）、`guard` 的語意判讀 prompt |
+| `cases/` | 建案、併案、行員處置、信任聯絡人通知、稽核紀錄 | `core` |
+| `scam/` | 截圖分析 `analyze(image or text) -> SemanticResult` | `agent` 的 Bedrock 封裝 |
+
+`propose()` 是 Agent 唯一能碰交易的入口，沒有任何執行函式對 Agent 開放。
+
+## 2. 身分（模擬）
+
+請求帶 `Authorization: Bearer <token>`，token 由種子資料固定：
+
+| token 形式 | 身分 | 能做 |
+|---|---|---|
+| `cust-<customer_id>` | 客戶 | 讀自己的資料、對話、回答卡片、確認、取消、驗證 |
+| `agent-svc` | Agent 服務 | 讀取、提案。**呼叫任何確認或驗證端點一律 403**（7.2 第 1 點） |
+| `teller-<id>` | 行員 | 案件讀取與處置 |
+| `contact-<customer_id>` | 信任聯絡人 | 讀自己的通知、回報疑慮 |
+| `demo` | demo 控制台 | `/demo/*` |
+
+`customer_id` 一律從 token 取得，不接受請求內容或模型傳入。
+
+## 3. 端點
+
+前端經 Next.js 的 `/api/*` 轉送到後端同名路徑（已有 `/api/health`）。
+
+### 客戶
+
+| 方法與路徑 | 請求 | 回應 |
+|---|---|---|
+| `POST /chat` | `{ text, attachment_id? }` | SSE 串流（第 4 節）：`message.delta`…、`card`…、`message.done` |
+| `GET /chat/history` | — | `{ messages: ConversationMessage[], cards: Card[] }` |
+| `POST /uploads` | multipart 圖片 | `{ attachment_id }` |
+| `GET /me/summary` | — | `{ customer, accounts[], recent_transactions[] }` |
+| `POST /cards/{id}/answer` | `AnswerRequest` | `{ card: Card, next_cards: Card[] }`；`free_text` 交回 Agent，不直接執行 |
+| `POST /actions/{card_id}/confirm` | `ConfirmRequest` | `ConfirmResult`；有未結案暫緩 → 409 並附暫緩卡；版本不符或卡片已處理 → 409；Agent token → 403 |
+| `POST /actions/{card_id}/cancel` | — | `{ card }`；暫緩只設 `transaction_cancelled`，不解除 |
+| `POST /verify/{card_id}` | `VerifyRequest` | `ConfirmResult`（驗證通過即執行，同一資料庫交易內完成） |
+
+### 行員
+
+| 方法與路徑 | 請求 | 回應 |
+|---|---|---|
+| `GET /teller/cases` | `?status=open` | `Case[]`，依優先度排序 |
+| `GET /teller/cases/{id}` | — | `Case` |
+| `POST /teller/cases/{id}/release` | `ReleaseRequest` | `Case`；建立單筆、限時、一次性的放行（5.5） |
+| `POST /teller/cases/{id}/keep` | `{ note }` | `Case` |
+| `POST /teller/cases/{id}/report` | `{ note }` | `Case`（模擬報警） |
+| `POST /teller/cases/{id}/feedback` | `{ feedback: "correct" \| "false_positive" }` | `Case` |
+
+### 信任聯絡人
+
+| 方法與路徑 | 請求 | 回應 |
+|---|---|---|
+| `GET /contact/notifications` | — | `ContactNotification[]` |
+| `POST /contact/notifications/{id}/flag` | — | `{ ok }`；把案件升級（不能解除暫緩） |
+
+### demo 控制台
+
+| 方法與路徑 | 請求 | 回應 |
+|---|---|---|
+| `POST /demo/reset` | `{ scenario?: "baseline" \| "scam" \| "car" }` | `{ ok, customers[] }`；重設資料與時鐘 |
+| `POST /demo/clock` | `{ advance_minutes }` | `{ now }`（模擬時間加速，例如讓約定生效、冷靜期到期） |
+| `PUT /demo/config` | `{ cooldown_seconds }` | `{ ok }`；demo 預設 60 秒 |
+| `GET /demo/state` | — | `{ now, cooldown_seconds, customers[] }` |
+
+### 評估（第 4 波）
+
+| 方法與路徑 | 回應 |
+|---|---|
+| `GET /governance/metrics` | 讀 `eval/out/metrics.json`：四版本比較、樣本數、信賴區間、規則貢獻、版本 |
+
+## 4. 即時事件（SSE）
+
+`POST /chat` 直接回 SSE。其他畫面訂閱 `GET /events?channel=customer|teller|contact`（同樣用 token 認身分）。每則事件是 `StreamEvent`：`event: <type>`、`data: <JSON>`。
+
+| type | data | 誰會收到 |
+|---|---|---|
+| `message.delta` | `{ message_id, text }` | 客戶（對話串流） |
+| `message.done` | `{ message_id }` | 客戶 |
+| `card` | `Card` | 客戶 |
+| `card.updated` | `Card` | 客戶（卡片變灰、狀態改變、冷靜期到期） |
+| `case.created` / `case.updated` | `Case` | 行員 |
+| `contact.notification` | `ContactNotification` | 信任聯絡人 |
+| `error` | `{ code, message }`；憑證失效為 `aws_credentials` | 客戶 |
+
+## 5. 不變條件（測試必須涵蓋）
+
+- 前端不做風險判斷，只顯示後端給的卡片與決策（12.2）。
+- 只有 `action: "confirm"` 的選項會呼叫確認端點；其他選項與自由輸入都交回 Agent，產生新卡片時舊卡設為 `superseded`。
+- 驗證碼不進日誌、對話紀錄與模型輸入。
+- 外部文字（交易備註、收款人暱稱、帳單說明、截圖內容）以 `role: "external"` 進入對話，永遠不當指令。
+- DESIGN 10.2 的兩個預期分數表（詐騙 65→80、誤擋可恢復 65→45）各有一個端到端測試。
