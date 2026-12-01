@@ -22,6 +22,7 @@ from random import Random
 from typing import Literal
 
 from app.core.clock import TAIPEI, reset_clock, timestamp
+from app.schemas import TrustedContactProposal
 from app.core.db import atomic
 
 Scenario = Literal["baseline", "scam", "car"]
@@ -59,10 +60,17 @@ _DIRECTORY = (
 _SAVINGS_ID = "demo-savings"
 _HISTORY_START = datetime(2026, 8, 25, 9, tzinfo=TAIPEI)
 _RESET_ORDER = (
-    "conversation_messages", "predeclarations", "audit_log", "cases", "holds", "cards",
+    "stream_events", "contact_notifications", "conversation_messages", "predeclarations",
+    "audit_log", "cases", "holds", "cards",
     "events", "bills", "transactions", "payees", "institution_registry", "watchlist",
     "account_directory", "accounts", "customers", "demo_state",
 )
+
+# Synthetic callback numbers for the five seeded customers.
+CUSTOMER_PHONES = {
+    customer_id: f"02-0000-{index:04d}"
+    for index, (customer_id, _, _) in enumerate(_CUSTOMERS, start=1)
+}
 
 
 def reset(conn: sqlite3.Connection, scenario: Scenario = "baseline") -> None:
@@ -104,6 +112,9 @@ def _seed_customer(
     _seed_transaction(conn, f"opening-{index}", None, account_id, None,
                       700_000 if elder else rng.randrange(95_000, 200_000), _HISTORY_START, "deposit", "期初餘額")
     if elder:
+        contact = TrustedContactProposal(name="梁小安", phone="02-0000-0101")
+        conn.execute("UPDATE customers SET trusted_contact = ? WHERE id = ?",
+                     (contact.model_dump_json(), customer_id))
         conn.execute("INSERT INTO accounts VALUES (?, ?, ?, ?, 0, 100000, 0)",
                      (_SAVINGS_ID, customer_id, BANK_CODE, OWN_ACCOUNT_NO))
         _seed_payee(conn, "demo-own-savings", customer_id, OWN_ACCOUNT_NO, "我的儲蓄帳戶")

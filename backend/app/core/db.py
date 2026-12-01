@@ -183,10 +183,74 @@ def connect() -> sqlite3.Connection:
         conn.execute("PRAGMA foreign_keys = ON")
         if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
             conn.executescript(SCHEMA)
+        if conn.execute("PRAGMA user_version").fetchone()[0] == 1:
+            conn.executescript(CASE_WORKFLOW_SCHEMA)
     except BaseException:
         conn.close()
         raise
     return conn
+
+
+CASE_WORKFLOW_SCHEMA = """
+BEGIN IMMEDIATE;
+
+CREATE TABLE IF NOT EXISTS teller_identities (
+    id TEXT PRIMARY KEY
+);
+INSERT OR IGNORE INTO teller_identities VALUES ('1');
+
+CREATE TABLE IF NOT EXISTS contact_notifications (
+    id TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    case_id TEXT NOT NULL UNIQUE REFERENCES cases(id) ON DELETE CASCADE,
+    data TEXT NOT NULL,
+    flagged_at TEXT
+);
+CREATE INDEX IF NOT EXISTS contact_notifications_owner ON contact_notifications(customer_id);
+
+-- Record the same committed changes for all subscribers, including changes
+-- made through chat, confirm, care answers, and the cooldown worker.
+CREATE TABLE IF NOT EXISTS stream_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel TEXT NOT NULL,
+    recipient TEXT NOT NULL,
+    type TEXT NOT NULL,
+    data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS stream_events_recipient ON stream_events(channel, recipient, id);
+
+CREATE TRIGGER IF NOT EXISTS stream_case_create AFTER INSERT ON cases
+BEGIN
+    INSERT INTO stream_events (channel, recipient, type, data)
+    VALUES ('teller', '', 'case.created', NEW.data);
+END;
+CREATE TRIGGER IF NOT EXISTS stream_case_update AFTER UPDATE ON cases
+WHEN OLD.data <> NEW.data
+BEGIN
+    INSERT INTO stream_events (channel, recipient, type, data)
+    VALUES ('teller', '', 'case.updated', NEW.data);
+END;
+CREATE TRIGGER IF NOT EXISTS stream_contact_create AFTER INSERT ON contact_notifications
+BEGIN
+    INSERT INTO stream_events (channel, recipient, type, data)
+    VALUES ('contact', NEW.customer_id, 'contact.notification', NEW.data);
+END;
+CREATE TRIGGER IF NOT EXISTS stream_hold_card_create AFTER INSERT ON cards
+WHEN json_extract(NEW.data, '$.hold_id') IS NOT NULL
+BEGIN
+    INSERT INTO stream_events (channel, recipient, type, data)
+    VALUES ('customer', NEW.customer_id, 'card.updated', NEW.data);
+END;
+CREATE TRIGGER IF NOT EXISTS stream_hold_card_update AFTER UPDATE ON cards
+WHEN OLD.data <> NEW.data AND json_extract(NEW.data, '$.hold_id') IS NOT NULL
+BEGIN
+    INSERT INTO stream_events (channel, recipient, type, data)
+    VALUES ('customer', NEW.customer_id, 'card.updated', NEW.data);
+END;
+
+PRAGMA user_version = 2;
+COMMIT;
+"""
 
 
 @contextmanager

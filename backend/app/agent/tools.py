@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from app import schemas
 from app.bedrock import BedrockRuntime
+from app.cases import service as cases
 from app.core import bank, clock, db
 
 from . import semantic
@@ -279,19 +280,5 @@ class AgentTools:
     def _escalate(self) -> dict:
         with closing(db.connect()) as conn:
             conn.execute("BEGIN IMMEDIATE")
-            for case in bank.list_cases(conn, customer_id=self.customer_id, status="open"):
-                if case.proposal is None and not case.hold_ids:
-                    return {"case_id": case.id}
-            now = clock.now(conn)
-            customer = bank.get_customer(conn, self.customer_id)
-            assert customer is not None
-            case = schemas.Case(
-                id=f"case-{uuid4().hex}", customer_id=self.customer_id, customer_name=customer["name"],
-                hold_ids=[], priority="normal", status="open", headline="客戶要求真人服務",
-                score=0, reasons=[], timeline=[schemas.TimelineItem(at=now, kind="escalated", text="客戶要求真人服務")],
-                conversation=bank.list_messages(conn, self.customer_id), created_at=now, updated_at=now,
-            )
-            bank.save_case(conn, case)
-            bank.append_audit(conn, self.customer_id, "agent", "escalate_to_human", now, data={"case_id": case.id})
-            conn.commit()
-        return {"case_id": case.id}
+            with conn:
+                return {"case_id": cases.request_callback(conn, self.customer_id)}

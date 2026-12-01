@@ -23,6 +23,43 @@ class AnswerResult:
     next_cards: list[s.Card]
 
 
+def process_due_cooldowns():
+    """Advance completed questionnaires using only persisted inputs and the demo clock."""
+    with closing(db.connect()) as conn:
+        if not storage.initialized(conn):
+            return
+        due = conn.execute(
+            """SELECT c.id, c.customer_id FROM cards c
+               JOIN card_inputs i ON i.card_id = c.id
+               JOIN holds h ON h.id = json_extract(c.data, '$.hold_id')
+               WHERE c.status = 'answered' AND json_extract(c.data, '$.kind') = 'questionnaire'
+                 AND h.status = 'open' AND json_extract(h.data, '$.release_policy') = 'reevaluate'
+                 AND julianday(json_extract(h.data, '$.earliest_reeval_at')) <= julianday(?)
+                 AND json_extract(i.data, '$.questionnaire_complete') = 1
+                 AND json_array_length(i.data, '$.answer_next_ids') = 0""",
+            (clock.timestamp(clock.now(conn)),),
+        ).fetchall()
+    if not due:
+        return
+    with storage.write() as conn:
+        now = clock.now(conn)
+        for row in due:
+            customer_id = row["customer_id"]
+            card = bank.get_card(conn, row["id"], customer_id=customer_id)
+            if card is None or card.status != "answered" or not card.hold_id:
+                continue
+            hold = bank.get_hold(conn, card.hold_id, customer_id=customer_id)
+            if (hold is None or hold.status != "open" or hold.release_policy != "reevaluate"
+                    or hold.earliest_reeval_at is None or hold.earliest_reeval_at > now):
+                continue
+            inputs = load_guard_inputs(conn, card.id)
+            if inputs.questionnaire_complete and not inputs.answer_next_ids:
+                next_cards = _advance(conn, customer_id, card, inputs, hold, now)
+                inputs.answer_next_ids = [item.id for item in next_cards]
+                save_guard_inputs(conn, card.id, inputs)
+                bank.save_card(conn, customer_id, card)
+
+
 def _fields(card):
     if card.kind == "form":
         return {field["id"]: (field["label"], {}, True) for field in card.data.get("fields", [])}
@@ -86,7 +123,7 @@ def _advance(conn, customer_id, card, inputs, hold, now):
     if not hold:
         followup = service.confirm_card(conn, customer_id, card.proposal, now, card.proposal_version, decision)
         if decision.decision in {"cooldown", "reject"}:
-            return service.create_hold_cards(conn, followup, ctx, inputs)
+            return service.create_hold_cards(conn, followup, ctx, inputs, actor="customer")
         if decision.decision == "blocked":
             followup = service.blocked_card(followup)
         bank.save_card(conn, customer_id, followup)
@@ -107,7 +144,7 @@ def _advance(conn, customer_id, card, inputs, hold, now):
         hold.release_policy = "teller_only"
         if decision.decision != "blocked":
             decision.release_policy = "teller_only"
-        hold.case_id = service.open_or_merge_case(conn, hold, card, ctx).id
+        service.open_case(conn, hold, card, ctx, actor="customer")
         bank.save_hold(conn, hold)
 
     next_cards = []
@@ -120,6 +157,7 @@ def _advance(conn, customer_id, card, inputs, hold, now):
         else:
             updated = service.cooldown_view(updated, hold, questionnaire_complete=inputs.questionnaire_complete)
         bank.save_card(conn, customer_id, updated)
+        save_guard_inputs(conn, updated.id, inputs)
         next_cards.append(updated)
     if can_release:
         confirm = service.confirm_card(
