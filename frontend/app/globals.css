@@ -1,1 +1,80 @@
 @import "tailwindcss";
+
+/*
+  示範銀行 design tokens.
+  Customer side: calm pine-teal brand on warm paper. No red on the customer side (DESIGN 12.2):
+  holds use amber. Red appears only in the teller console.
+*/
+@theme {
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, sans-serif;
+
+  --color-paper: #f4f1ea;
+  --color-surface: #ffffff;
+  --color-line: #e3ddd1;
+  --color-ink: #1d1b18;
+  --color-muted: #6b655b;
+  --color-faint: #9b9488;
+
+  --color-brand-50: #eaf4f2;
+  --color-brand-100: #cfe6e1;
+  --color-brand-500: #1f7a72;
+  --color-brand-600: #17635d;
+  --color-brand-700: #0f4c48;
+  --color-brand-900: #0a2f2d;
+
+  --color-gold: #c79a3a;
+
+  --color-hold-50: #fff7e8;
+  --color-hold-100: #fdebc4;
+  --color-hold-400: #e9b04f;
+  --color-hold-700: #8a5a0b;
+
+  --color-ok-50: #ebf6ef;
+  --color-ok-600: #2f7a4f;
+
+  --color-alert-50: #fdecea;
+  --color-alert-600: #b3261e;
+
+  --radius-card: 1.25rem;
+}
+
+html {
+  font-size: 100%;
+}
+
+/* Elder mode (DESIGN 12.2): text 1.4x, bigger touch targets. Everything is sized in rem. */
+html.elder {
+  font-size: 140%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-feature-settings: "tnum" 1;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card-in {
+  animation: card-in 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-in {
+    animation: none;
+  }
+}
