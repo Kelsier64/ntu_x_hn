@@ -18,3 +18,6 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Per-checkout temp dir: the shared %TEMP%\pytest-of-<user> becomes unreadable once a Codex
+# sandbox creates it (WinError 5, 2026-12-02).
+addopts = ["--basetemp=../.cache/pytest-tmp"]
