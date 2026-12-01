@@ -132,7 +132,7 @@ export const answerCard = (card: Card, answers: Answer[]) =>
 
 export interface Summary {
   customer: { id: string; name: string } & Record<string, unknown>;
-  accounts: { id: string; balance: number; daily_limit?: number; label?: string }[];
+  accounts: { id: string; balance: number; daily_limit?: number; label?: string; account_no?: string; is_primary?: number | boolean }[];
   recent_transactions: unknown[];
 }
 

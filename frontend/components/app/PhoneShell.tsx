@@ -19,11 +19,13 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
 export function AppHeader({
   name,
   balance,
+  account = "活期 ****8812",
   elder,
   onElder,
 }: {
   name: string;
   balance: string;
+  account?: string;
   elder?: boolean;
   onElder?: (on: boolean) => void;
 }) {
@@ -49,7 +51,7 @@ export function AppHeader({
       </div>
       <p className="mt-4 text-[0.8rem] text-brand-100">{name}，午安</p>
       <p className="amount mt-0.5 text-[1.6rem] font-semibold">{balance}</p>
-      <p className="text-[0.72rem] text-brand-100/80">活期 ****8812 可用餘額</p>
+      <p className="text-[0.72rem] text-brand-100/80">{account} 可用餘額</p>
     </header>
   );
 }

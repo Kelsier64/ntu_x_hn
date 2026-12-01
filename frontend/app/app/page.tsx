@@ -9,6 +9,7 @@ import {
   answerCard,
   cancelCard,
   confirmCard,
+  demoApi,
   currentCustomer,
   getHistory,
   getSummary,
@@ -19,6 +20,7 @@ import {
   type StreamEvent,
   type Summary,
 } from "@/lib/api";
+import { syncClock } from "@/lib/clock";
 import type { Answer, Card, CardOption, ConversationMessage } from "@/lib/contracts";
 
 /* Customer app (DESIGN 12.1 /app). The frontend makes no risk decisions; it only shows backend cards (12.2). */
@@ -55,6 +57,8 @@ export default function CustomerApp() {
           return next;
         });
       } else if (e.type === "card" || e.type === "card.updated") {
+        // A card just created by the server carries the simulated "now" in created_at.
+        if (e.type === "card") syncClock((e.data as unknown as Card).created_at);
         putCard(e.data as unknown as Card);
         if ((e.data as unknown as Card).status === "executed") refreshSummary();
       } else if (e.type === "error") {
@@ -67,7 +71,20 @@ export default function CustomerApp() {
 
   useEffect(() => {
     refreshSummary();
-    getHistory()
+    const history = getHistory();
+    // Simulated clock: /demo/state when it exists; otherwise the newest card's creation time (close enough right
+    // after it was made, which is when a countdown matters on stage).
+    demoApi
+      .state()
+      .then((s) => syncClock(s.now))
+      .catch(() =>
+        history.then((h) => {
+          const newest = h.cards.map((c) => c.created_at).sort().at(-1);
+          if (newest) syncClock(newest);
+        }),
+      )
+      .catch(() => undefined);
+    history
       .then((h) => {
         const merged: (Item & { at: string })[] = [
           ...h.messages.map((m) => ({ kind: "msg" as const, msg: m, at: m.at })),
@@ -95,19 +112,40 @@ export default function CustomerApp() {
     }
   };
 
-  const handle = async (fn: () => Promise<void>) => {
+  /*
+    Card actions can change cards other than the one in the response (verify returns the confirm card it executed,
+    not the verify card). Until /events pushes card.updated, re-read the history so every card shows its backend status.
+  */
+  const syncCards = useCallback(async () => {
+    try {
+      const h = await getHistory();
+      h.cards.forEach(putCard);
+    } catch {
+      /* keep what we have */
+    }
+  }, [putCard]);
+
+  const handle = async (fn: () => Promise<void>, failure = "操作沒有完成，請再試一次。") => {
     setNotice(null);
     try {
       await fn();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        const body = err.body as { detail?: { cards?: Card[] } | string } | null;
-        const held = typeof body?.detail === "object" ? body.detail.cards : undefined;
-        held?.forEach(putCard);
-        setNotice("這筆交易目前暫緩中，請先完成下方的確認。");
+        const body = err.body as { detail?: { code?: string; cards?: Card[] } | string } | null;
+        const detail = typeof body?.detail === "object" ? body.detail : undefined;
+        detail?.cards?.forEach(putCard);
+        setNotice(
+          detail?.code === "hold_open"
+            ? "這筆交易目前暫緩中，請先完成下方的確認。"
+            : detail?.code === "version_mismatch"
+              ? "這張卡片的內容已經更新，請看最新的那一張。"
+              : "這張卡片已經處理過了。",
+        );
       } else {
-        setNotice("操作沒有完成，請再試一次。");
+        setNotice(failure);
       }
+    } finally {
+      await syncCards();
     }
   };
 
@@ -139,7 +177,7 @@ export default function CustomerApp() {
       putCard(r.card);
       if (r.next_card) putCard(r.next_card);
       if (r.status === "executed") refreshSummary();
-    });
+    }, "驗證碼不正確或已過期，請再試一次。");
 
   const [elder, setElder] = useState(false);
   useEffect(() => {
@@ -159,12 +197,13 @@ export default function CustomerApp() {
     return () => document.documentElement.classList.remove("elder");
   }, [elder]);
 
-  const account = summary?.accounts[0];
+  const account = summary?.accounts.find((a) => a.is_primary) ?? summary?.accounts[0];
+  const accountLabel = account?.account_no ? `活期 ****${account.account_no.slice(-4)}` : "活期帳戶";
 
   return (
     <div className="min-h-dvh md:flex md:items-center md:justify-center md:py-6">
       <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-paper md:h-[860px] md:rounded-[2.2rem] md:border-[6px] md:border-ink md:shadow-[0_30px_60px_-30px_rgba(10,47,45,0.5)]">
-        <AppHeader name={summary?.customer.name ?? "您好"} balance={account ? money(account.balance) : "—"} elder={elder} onElder={setElder} />
+        <AppHeader name={summary?.customer.name ?? "您好"} balance={account ? money(account.balance) : "—"} account={accountLabel} elder={elder} onElder={setElder} />
         <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-4">
           {items.length === 0 ? (
             <Bubble role="agent">您好，我是示範銀行的 AI 助理。查餘額、轉帳、繳費都可以直接跟我說；會動到錢的操作，都會先請您確認。</Bubble>

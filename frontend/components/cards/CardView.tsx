@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import type { Answer, Card, CardKind, CardOption } from "@/lib/contracts";
+import { simNow } from "@/lib/clock";
 import { isActionable } from "@/lib/contracts";
 import {
   IconCheck,
@@ -171,10 +172,10 @@ function ConfirmBody({ card }: { card: Card }) {
 }
 
 function useCountdown(until?: string) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => simNow());
   useEffect(() => {
     if (!until) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    const t = setInterval(() => setNow(simNow()), 1000);
     return () => clearInterval(t);
   }, [until]);
   if (!until) return null;
