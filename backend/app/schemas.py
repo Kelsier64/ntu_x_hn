@@ -325,11 +325,22 @@ class TimelineItem(BaseModel):
     text: str
 
 
+class CasePayee(BaseModel):
+    nickname: str
+    account_masked: str  # "008-****-0101"
+    verified_name: str | None = None
+    holder_type: Literal["self", "individual", "company", "institution"] | None = None
+    added_at: datetime
+
+
 class Case(BaseModel):
     id: str
     customer_id: str
     customer_name: str
     hold_ids: list[str]
+    payee: CasePayee | None = None  # who receives the money; the verified holder is the R11 point
+    release_policy: Literal["reevaluate", "teller_only"] | None = None
+    earliest_reeval_at: datetime | None = None
     priority: Literal["normal", "high", "urgent"]
     status: Literal["open", "released", "kept", "reported"]
     headline: str  # "暫緩中，需行員核實：收款帳戶在可疑名單"
@@ -353,6 +364,7 @@ class ReleaseRequest(BaseModel):
 class ContactNotification(BaseModel):
     id: str
     customer_display_name: str
+    customer_phone: str  # for the "call them" button; part of the minimal info (5.5)
     message: str  # minimal by default (5.5)
     details: dict[str, Any] | None = None  # only with the customer's consent
     case_id: str

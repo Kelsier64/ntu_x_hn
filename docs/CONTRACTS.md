@@ -70,7 +70,8 @@
 
 | 方法與路徑 | 請求 | 回應 |
 |---|---|---|
-| `POST /demo/reset` | `{ scenario?: "baseline" \| "scam" \| "car" }` | `{ ok, customers[] }`；重設資料與時鐘 |
+| `POST /demo/reset` | `{ scenario?: "baseline" \| "scam" \| "car" }` | `{ ok, customers[] }`；重設資料與時鐘；`customers[]` 每項 `{ id, name, scenario? }`（`/demo/state` 同） |
+| `GET /demo/otp/{card_id}` | — | `{ code, expires_at }`；只有 `demo` token 能呼叫，供控制台顯示模擬簡訊驗證碼 |
 | `POST /demo/clock` | `{ advance_minutes }` | `{ now }`（模擬時間加速，例如讓約定生效、冷靜期到期） |
 | `PUT /demo/config` | `{ cooldown_seconds }` | `{ ok }`；demo 預設 60 秒 |
 | `GET /demo/state` | — | `{ now, cooldown_seconds, customers[] }` |
