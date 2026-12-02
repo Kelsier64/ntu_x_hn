@@ -12,5 +12,3 @@
 
 
 - **The `--reload` backend can hang mid-demo.** With `/app` holding an SSE connection open, editing any watched file (seen with `backend/tests/test_care_semantic.py`, 2026-12-02) makes uvicorn StatReload log "Waiting for connections to close" and stop answering; `/chat` then returns 500 and the app shows 「連線有點問題，請稍後再試。」. Restarting the backend clears it. For the live demo, start the backend without `--reload`.
-
-- **The transfer confirm card shows the full source account number.** 「轉 500 元給房東」 renders 轉出 「008-900000001001」 while balance and transaction cards mask it (****1001). Seen in the browser check, 2026-12-02; not yet traced to the card builder or the frontend.

@@ -14,6 +14,10 @@ def money(label, amount):
     return row(label, f"NT$ {amount:,}", emphasis=True)
 
 
+def masked_account_label(account_no: str) -> str:
+    return f"活期存款 ****{account_no[-4:]}"
+
+
 def _payee(record):
     return row("轉入", f"{record['nickname']} · {record['bank_code']}-{record['account_no']}",
                note=f"銀行核驗戶名：{record['verified_name']}")
@@ -22,7 +26,7 @@ def _payee(record):
 def proposal_display(conn, customer_id, proposal):
     account_id = source_account_id(proposal)
     account = bank.get_account(conn, customer_id, account_id) if account_id is not None else None
-    source = [row("轉出", f"{account['bank_code']}-{account['account_no']}")] if account else []
+    source = [row("轉出", masked_account_label(account["account_no"]))] if account else []
     match proposal:
         case s.TransferProposal():
             payee = bank.get_payee(conn, customer_id, proposal.payee_id)

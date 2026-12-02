@@ -293,7 +293,11 @@ def test_cards_rent_executes_and_summary_reflects_one_posting(client):
     assert (card.kind, card.guard.decision) == ("confirm", "allow")
     assert {reason.code for reason in card.guard.reasons} == {"R09", "R10"}
     assert card.data["rows"][-1] == {"label": "金額", "value": "NT$ 15,000", "emphasis": True}
-    assert "銀行核驗戶名" in card.data["rows"][1]["note"]
+    source, payee = card.data["rows"][:2]
+    assert source == {"label": "轉出", "value": "活期存款 ****1001"}
+    assert payee["label"] == "轉入"
+    assert payee["value"] == f"房東 · {seed.BANK_CODE}-{seed.LANDLORD_ACCOUNT_NO}"
+    assert "銀行核驗戶名" in payee["note"]
     result = confirm(client, card).json()
     assert result["status"] == "executed"
     summary = client.get("/me/summary", headers=AUTH).json()
@@ -310,6 +314,7 @@ def test_cards_demo_initial_cooldown_score_65(client, scenario, account_no, nick
         seed.reset(conn, scenario)
         clock.set_cooldown_seconds(conn, 42)
     add, = chat_cards(client, f"新增收款人 008-{account_no} 暱稱 {nickname}")
+    assert add.data["rows"][0] == {"label": "收款帳戶", "value": f"008-{account_no}"}
     confirm_with_otp(client, add)
     with closing(db.connect()) as conn:
         clock.advance(conn, 24 * 60)

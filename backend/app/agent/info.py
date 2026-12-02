@@ -11,7 +11,7 @@ def balance_card(customer_id: str, accounts: list[dict]) -> Card:
     # The model-facing tool result omits account numbers. Use the bank record only for the card.
     with closing(db.connect()) as conn:
         labels = {
-            row["id"]: f"活期存款 ****{row['account_no'][-4:]}"
+            row["id"]: display.masked_account_label(row["account_no"])
             for row in bank.list_accounts(conn, customer_id)
         }
     rows = [
