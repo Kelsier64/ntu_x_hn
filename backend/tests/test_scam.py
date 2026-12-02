@@ -223,7 +223,7 @@ def test_scam_provider_adapters_send_structured_vision_without_tools(client, mod
     request, = requests
     assert "tools" not in request and "toolConfig" not in request
     if mode == "openai":
-        assert request["temperature"] == 0 and request["text"]["format"]["strict"]
+        assert "temperature" not in request and request["text"]["format"]["strict"]
         data_url = request["input"][0]["content"][1]["image_url"]
         assert data_url.startswith("data:image/png;base64,") and b64decode(data_url.split(",")[1]) == png
     else:

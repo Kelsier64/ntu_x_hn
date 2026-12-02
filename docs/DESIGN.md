@@ -291,7 +291,7 @@ demo 時冷靜期設成 1 分鐘（正式建議 30 分鐘）。
 
 ### 5.7 LLM 語意判讀
 
-LLM 只抽證據，不給信心分數，也不決定等級。用結構化輸出強制格式、temperature 0：
+LLM 只抽證據，不給信心分數，也不決定等級。用結構化輸出強制格式；Bedrock 用 temperature 0，OpenAI 推理模型不接受 temperature 參數，只靠 strict schema：
 
 ```
 {

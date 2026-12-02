@@ -218,7 +218,8 @@ class OpenAIProvider:
                 model=model_id, instructions=system, input=inputs, store=False,
                 max_output_tokens=_OPENAI_OUTPUT_TOKENS,
                 text={"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}},
-                **({"temperature": temperature} if temperature is not None else {}),
+                # No temperature: OpenAI reasoning models (gpt-6.2-sol) reject it with 400.
+                # Strict json_schema output carries the determinism DESIGN 5.7 asks for.
             )
         self._check_completed(response)
         return response.output_text
