@@ -255,10 +255,17 @@ function Section({ n, title, aside, children }: { n: number; title: string; asid
 function CaseDetail({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: Case) => void }) {
   const p = PRIORITY[c.priority];
   const open = c.status === "open";
-  const grouped = useMemo(() => {
-    const g: Record<Basis, ReasonItem[]> = { bank_verified: [], customer_statement: [], ai_inference: [] };
-    c.reasons.forEach((r) => g[r.basis].push(r));
-    return g;
+  const { grouped, unscored } = useMemo(() => {
+    const grouped: Record<Basis, ReasonItem[]> = { bank_verified: [], customer_statement: [], ai_inference: [] };
+    const unscored: ReasonItem[] = [];
+    for (const reason of c.reasons) {
+      if (reason.code.startsWith("evidence:unscored:")) {
+        unscored.push(reason);
+      } else {
+        grouped[reason.basis].push(reason);
+      }
+    }
+    return { grouped, unscored };
   }, [c.reasons]);
 
   return (
@@ -342,6 +349,16 @@ function CaseDetail({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (
                 ))}
                 {grouped[b].length === 0 ? <li className="text-[0.82rem] text-faint">無</li> : null}
               </ul>
+              {b === "ai_inference" && unscored.length > 0 ? (
+                <div className="mt-3 border-t border-line pt-2 text-[0.82rem] text-muted">
+                  <p className="font-medium">未計分</p>
+                  <ul className="mt-1 space-y-1">
+                    {unscored.map((reason) => (
+                      <li key={reason.code}>「{reason.quote}」 · {reason.text}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

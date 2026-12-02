@@ -1,9 +1,11 @@
 """Build the teller read model and write case history in the caller's transaction."""
 
+from hashlib import sha256
 from uuid import uuid4
 
 from app import schemas as s
 from app.core import bank, clock
+from app.guard.semantic import unscored_evidence
 
 from . import contacts
 
@@ -18,6 +20,12 @@ TIMELINE_LABELS = {
     "predeclared": "完成轉帳報備",
 }
 PRIORITY = {"normal": 0, "high": 1, "urgent": 2}
+UNSCORED_LABELS = {
+    "negated": "否定描述",
+    "unrelated": "與本筆付款無關",
+    "past": "過去的事件",
+    "hypothetical": "假設情境",
+}
 
 
 def restore_proposal_version(conn, case):
@@ -48,6 +56,21 @@ def record(conn, case, actor, action, now, text, **data):
     return case
 
 
+def _unscored_reasons(ctx: s.GuardContext) -> list[s.ReasonItem]:
+    if ctx.semantic is None or ctx.semantic_status == "failed":
+        return []
+    messages = [message for message in ctx.conversation if message.at <= ctx.now]
+    reasons = []
+    for evidence, why in unscored_evidence(ctx.semantic, messages):
+        # Keep separate quotes and deduplicate repeated assessments on case updates.
+        quote_id = sha256(f"{evidence.message_id}\0{evidence.quote}".encode("utf-8")).hexdigest()
+        reasons.append(s.ReasonItem(
+            code=f"evidence:unscored:{why}:{quote_id}", text=UNSCORED_LABELS[why],
+            basis="ai_inference", quote=evidence.quote,
+        ))
+    return reasons
+
+
 def open_or_merge_case(conn, hold, card, ctx, suggested_questions, *, actor):
     decision = card.guard
     open_cases = bank.list_cases(conn, customer_id=hold.customer_id, status="open")
@@ -70,7 +93,7 @@ def open_or_merge_case(conn, hold, card, ctx, suggested_questions, *, actor):
     timeline = sorted(
         {(item.at, item.kind, item.text): item for item in timeline}.values(), key=lambda item: item.at,
     )
-    reasons = {reason.code: reason for reason in [*(case.reasons if case else []), *decision.reasons]}
+    reasons = {reason.code: reason for reason in [*(case.reasons if case else []), *decision.reasons, *_unscored_reasons(ctx)]}
     first_reason = next(
         (reason.text for reason in decision.reasons if reason.code.startswith(("R11:", "R12", "R04", "R07:high"))),
         next((reason.text for reason in decision.reasons if reason.points > 0), "請協助確認這筆轉帳。"),

@@ -67,6 +67,43 @@ def test_cases_scam_teller_callback_shows_verified_holder_and_evidence(client):
     assert detail["suggested_questions"]
 
 
+def test_cases_teller_shows_only_validated_unscored_quotes_without_changing_the_score(client):
+    quotes = {
+        "negated": "沒有要求保密",
+        "past": "前年被要求保密",
+        "hypothetical": "如果有人要求保密",
+        "unrelated": "朋友被要求保密",
+    }
+    with closing(db.connect()) as conn:
+        seed.reset(conn)
+        conn.execute("INSERT INTO watchlist VALUES (?, 'suspicious')", (seed.BANK_CODE + seed.LANDLORD_ACCOUNT_NO,))
+        bank.add_message(conn, CUSTOMER, s.ConversationMessage(
+            id="context", role="customer", text="。".join(quotes.values()), at=clock.now(conn),
+        ))
+
+    evidence = []
+    for reason, quote in {**quotes, "invalid": "無此引述"}.items():
+        evidence.append(s.Evidence(
+            message_id="context", speaker="customer", quote=quote, feature="secrecy",
+            negated=reason in {"negated", "invalid"},
+            timeframe=reason if reason in {"past", "hypothetical"} else "current",
+            relates_to_current_payment="no" if reason == "unrelated" else "yes",
+        ))
+    semantic = s.SemanticResult(scam_type="other", llm_level="high", evidence=evidence)
+    card = propose(CUSTOMER, rent(), "agent", semantic=semantic)
+    assert (card.guard.score, card.guard.semantic_level) == (60, "low")
+    assert {reason.code for reason in card.guard.reasons} == {"R04", "L2:explicit_cue"}
+
+    case_id = get_hold(card).case_id
+    response = client.get(f"/teller/cases/{case_id}", headers=TELLER)
+    assert response.status_code == 200
+    case = response.json()
+    unscored = [reason for reason in case["reasons"] if reason["code"].startswith("evidence:unscored:")]
+    assert case["score"] == card.guard.score
+    assert {reason["code"].split(":")[2]: reason["quote"] for reason in unscored} == quotes
+    assert all(reason["points"] == 0 and reason["basis"] == "ai_inference" for reason in unscored)
+
+
 def test_cases_release_is_single_use_within_24_hours_and_binds_proposal(client):
     cooldown, case = scam_case(client)
     before = balance()

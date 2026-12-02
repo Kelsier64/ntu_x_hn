@@ -1,6 +1,7 @@
 """Validate LLM evidence against the supplied conversation."""
 
 import json
+from collections.abc import Iterator
 from typing import Literal
 
 from app.schemas import ConversationMessage, Evidence, SemanticResult
@@ -8,6 +9,7 @@ from app.schemas import ConversationMessage, Evidence, SemanticResult
 from .settings import RULES, STRONG_FEATURES
 
 SemanticLevel = Literal["low", "medium", "high", "unavailable"]
+UnscoredReason = Literal["negated", "unrelated", "past", "hypothetical"]
 INFORMATIONAL_FEATURES = frozenset({"family_assist"})
 
 # The R08 phrase extractor has no feature field. These map the quoted cues
@@ -46,23 +48,47 @@ def evidence_source(message: ConversationMessage | None, speaker: str | None = N
     return _screenshot_text(message) is not None
 
 
+def _validated_evidence(
+    result: SemanticResult,
+    conversation: list[ConversationMessage],
+) -> Iterator[Evidence]:
+    messages = {message.id: message for message in conversation}
+    for evidence in result.evidence:
+        message = messages.get(evidence.message_id)
+        if (evidence.feature.strip() and evidence_source(message, evidence.speaker)
+                and quote_matches(evidence.quote, message)):
+            yield evidence
+
+
+def _unscored_reason(evidence: Evidence) -> UnscoredReason | None:
+    if evidence.negated:
+        return "negated"
+    if evidence.relates_to_current_payment == "no":
+        return "unrelated"
+    if evidence.timeframe in ("past", "hypothetical"):
+        return evidence.timeframe
+    return None
+
+
+def unscored_evidence(
+    result: SemanticResult,
+    conversation: list[ConversationMessage],
+) -> Iterator[tuple[Evidence, UnscoredReason]]:
+    for evidence in _validated_evidence(result, conversation):
+        if (reason := _unscored_reason(evidence)) is not None:
+            yield evidence, reason
+
+
 def compute_semantic_level(
     result: SemanticResult,
     conversation: list[ConversationMessage],
 ) -> tuple[SemanticLevel, list[Evidence], str | None]:
-    messages = {message.id: message for message in conversation}
     kept: dict[str, Evidence] = {}
     has_valid_evidence = False
     needs_clarification = False
-    for evidence in result.evidence:
-        message = messages.get(evidence.message_id)
-        if (not evidence.feature.strip() or not evidence_source(message, evidence.speaker)
-                or not quote_matches(evidence.quote, message)):
-            continue
+    for evidence in _validated_evidence(result, conversation):
         has_valid_evidence = True
-        if evidence.negated or evidence.relates_to_current_payment == "no":
-            continue
-        if evidence.timeframe in {"past", "hypothetical"}:
+        if _unscored_reason(evidence) is not None:
             continue
         if evidence.timeframe == "unclear" or evidence.relates_to_current_payment == "unclear":
             needs_clarification = True
