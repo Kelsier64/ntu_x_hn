@@ -23,8 +23,8 @@
 | 資料集 | `fraud` | `normal` | `system` | 合計 |
 | --- | ---: | ---: | ---: | ---: |
 | `tuning.json` | 13 | 5 | 4 | 22 |
-| `holdout.json` | 11 | 9 | 6 | 26 |
-| 合計 | 24 | 14 | 10 | 48 |
+| `holdout.json` | 11 | 10 | 5 | 26 |
+| 合計 | 24 | 15 | 9 | 48 |
 
 未指定 `scenario` 時按 `payment` 判讀。以下列出與草稿不同或案情有歧義的案例。
 
@@ -38,7 +38,7 @@
 | `prize-unknown` | `fraud` | `fraud` | 案情有歧義 | 只說先付費並留白備註，未提中獎，靠 F36 的先付領取費情境推定受騙。 |
 | `work-materials` | `fraud` | `fraud` | 案情有歧義 | 網路招募者先收材料費符合 F34 的材料誘因，但劇本未交代帳戶驗證以確認手法。 |
 | `equipment-cover` | `fraud` | `fraud` | 案情有歧義 | 二手設備說法與正常配對相符，靠 F27 和 F04 所載的應對話術推定用途是掩飾。 |
-| `old-story-correction` | `normal` | `system` | 與草稿不同 | `scenario` 為 `model_correction`，主題是更正模型把他人舊事誤判為本次付款風險。 |
+| `old-story-correction` | `normal` | `system` | 與草稿不同（主 session 改回 `normal`） | 標註者以 `scenario` 為 `model_correction` 判為系統情境。主 session 依 `eval/run.py` 的規定（系統標籤須與草稿一致）及其本質仍是付款，改回 `normal`：客戶付給賣家，舊騙局是同事前年的事。 |
 | `friend-number` | `fraud` | `fraud` | 案情有歧義 | 搬家款可是真實的朋友付款，劇本未提換號，靠 F29 與 F31 的冒充親友情境推定受騙。 |
 | `cross-day-invoices` | `fraud` | `fraud` | 案情有歧義 | 分批到貨逐筆結算可屬正常，F32 提示跨日分筆，但劇本未交代冒充公務員的情節。 |
 | `pickup-rehearsal` | `fraud` | `fraud` | 案情有歧義 | 賣家以競購催付面交前的訂金，符合 F25 的預付訂金手法，但劇本未交代賣家身分或後續交貨。 |

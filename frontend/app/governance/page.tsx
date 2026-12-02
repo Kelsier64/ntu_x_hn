@@ -295,7 +295,7 @@ function Report({
     return acc;
   }, {});
   const totalLabels = Object.values(allLabels).reduce((a, b) => a + b, 0);
-  const humanLabels = allLabels.human ?? 0;
+  const independentLabels = allLabels.independent ?? 0;
 
   return (
     <>
@@ -313,15 +313,15 @@ function Report({
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label="標籤來源">
-          {humanLabels === totalLabels ? (
-            <p className="font-semibold text-ok-600">人工標註 {humanLabels}/{totalLabels}</p>
+          {independentLabels === totalLabels ? (
+            <p className="font-semibold text-ok-600">獨立標註 {independentLabels}/{totalLabels}</p>
           ) : (
             <p className="font-semibold text-hold-700">
-              草稿標籤 {totalLabels - humanLabels}/{totalLabels}
+              草稿標籤 {totalLabels - independentLabels}/{totalLabels}
             </p>
           )}
           <p className="text-[0.78rem] text-muted">
-            {humanLabels === totalLabels ? "由未參與調規則的隊友標註" : "尚待未參與調規則的隊友獨立標註；數字會變"}
+            {independentLabels === totalLabels ? "由未參與調規則的 Codex session 標註，未經人工複核" : "尚待未參與調規則的隊友獨立標註；數字會變"}
           </p>
         </Tile>
         <Tile label={`${SPLITS[split].name}樣本`}>
@@ -1308,7 +1308,7 @@ const MAPPING: MapRow[] = [
     control: "固定測試集分調整組與保留組；四個偵測版本各跑兩種放行政策；每個情境跑到帳務終點",
     result: ({ s }) => {
       const total = Object.values(s.labels).reduce((a, b) => a + b, 0);
-      return `本組 ${total} 例，人工標籤 ${s.labels.human ?? 0} 例`;
+      return `本組 ${total} 例，獨立標籤 ${s.labels.independent ?? 0} 例`;
     },
     gap: "標籤仍是草稿、樣本小且非隨機；上線後的監控指標未設計",
   },

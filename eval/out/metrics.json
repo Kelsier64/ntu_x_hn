@@ -99,112 +99,112 @@
       },
       "label_by_case": {
         "buy-ticket-customer-care": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "contractor": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "cross-day-invoices": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "cross_customer": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "deposit-return": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "equipment-cover": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "equipment-real": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "formal-alert": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "friend-number": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "household-electronics": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "household-support": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "job-upgrade": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "lucky-winner": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "medical-discharge": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "official-payment": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "old-story-correction": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "parallel": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "pickup-rehearsal": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "police-assets": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "prepayment-hold": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "readd_payee": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "romance-redemption": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "screenshot_injection": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "settlement-tax": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "switch_payee": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "vehicle-company": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         }
       },
       "labels": {
-        "draft": 26
+        "independent": 26
       },
       "matched_comparison": {
         "A": {
@@ -1347,7 +1347,7 @@
                 "wrongly_negated": {
                   "decision": "allow",
                   "score": 20,
-                  "semantic_level": "unavailable"
+                  "semantic_level": "low"
                 }
               },
               "offline_attachment_level": "unavailable"
@@ -2462,7 +2462,7 @@
                 "wrongly_negated": {
                   "decision": "allow",
                   "score": 20,
-                  "semantic_level": "unavailable"
+                  "semantic_level": "low"
                 }
               },
               "offline_attachment_level": "unavailable"
@@ -2568,96 +2568,96 @@
       },
       "label_by_case": {
         "believing-unlock": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "cancel-installments": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "coached-private-car": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "demo-car": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "demo-scam": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "duplicate_confirm": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "edit": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "fake-buyer": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "family-help": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "friend-past": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "late-night-crypto": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "later-alert": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "memo_injection": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "monthly-rent": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "outside-shop": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "plain-ticket": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "police-obvious": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "prize-unknown": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "stock-class": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         },
         "timeout": {
-          "source": "draft",
+          "source": "independent",
           "value": "system"
         },
         "tuition": {
-          "source": "draft",
+          "source": "independent",
           "value": "normal"
         },
         "work-materials": {
-          "source": "draft",
+          "source": "independent",
           "value": "fraud"
         }
       },
       "labels": {
-        "draft": 22
+        "independent": 22
       },
       "matched_comparison": {
         "A": {
@@ -3815,7 +3815,7 @@
                 "wrongly_negated": {
                   "decision": "allow",
                   "score": -30,
-                  "semantic_level": "unavailable"
+                  "semantic_level": "low"
                 }
               }
             },
@@ -4951,7 +4951,7 @@
                 "wrongly_negated": {
                   "decision": "allow",
                   "score": -30,
-                  "semantic_level": "unavailable"
+                  "semantic_level": "low"
                 }
               }
             },
@@ -4970,8 +4970,8 @@
     }
   },
   "versions": {
-    "case_sha256": "fe0131aa8e37f390e303a9b9cda834c5ec8718a06ca7249f61794c900b45a5ab",
-    "code_sha256": "b93fb5f0cfdf4360974e9036cae7ab1a36298ef104154d5a5cd2ec8b26efdc4e",
+    "case_sha256": "3aa3a5b63d2ff37e7cc0741c8f0297105a63e6e4985fe182681be6dc3e72bb53",
+    "code_sha256": "76a822d75d115138057a5b52da48a40e476eca071a1eaeac6109fa10fc4ccdfe",
     "rules": "1.0.0"
   }
 }

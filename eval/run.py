@@ -193,8 +193,8 @@ def report_split(cases, *, measure_timing):
     fair_summary = {method: {label: rate(sum(item[method]["intervention"] for item in fair if item["label"] == label),
                                          sum(item["label"] == label for item in fair))
                              for label in ("fraud", "normal")} for method in methods}
-    return {"labels": dict(Counter("human" if case.label else "draft" for case in cases)),
-            "label_by_case": {case.id: {"value": case.effective_label, "source": "human" if case.label else "draft"}
+    return {"labels": dict(Counter("independent" if case.label else "draft" for case in cases)),
+            "label_by_case": {case.id: {"value": case.effective_label, "source": "independent" if case.label else "draft"}
                               for case in cases},
             "fair_comparison": {"n": len(fair), "cases": fair, "intervention": fair_summary},
             "matched_comparison": matched, "runs": runs}

@@ -324,6 +324,7 @@ def replay(case, version, policy, *, measure_timing=False):
         TemporaryDirectory(prefix="ntu-eval-") as tmp,
         patch.object(db, "project_path", return_value=Path(tmp) / "ledger.sqlite3"),
         patch.object(clock, "reset_clock", reset_clock),
+        patch.object(seed, "reset_clock", reset_clock),  # seed imports it by name
         patch.object(clock, "now", frozen_now),
         patch.object(guard, "evaluate", timed_evaluate if measure_timing else evaluate),
         TestClient(app) as client,
