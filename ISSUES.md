@@ -1,5 +1,7 @@
 # Open issues
 
+- **Governance does not yet aggregate teller feedback.** Open `/governance` and look for teller feedback alongside the evaluation metrics and rule hits specified in DESIGN §9 item 8. The page source confirms the gap in the governance controls table. Browser reproduction and the aggregation scope are still open.
+
 - **A cooldown card can briefly appear before the reply.** With `/app` subscribed to customer events, ask the live agent for a transfer that creates a cooldown and pause the model before its closing sentence. The card insert queues `card.updated` immediately, and the frontend can render that event before the `/chat` response emits any text. The frontend moves the reply above the card once text arrives. Fake-client tests cover `/chat` event order and history timestamps. The transient display was traced in code and still needs a browser reproduction.
 
 - **Standalone cards do not update in another customer tab.** Start a standalone OTP challenge, open `/app` for the same customer in a second tab, then complete the challenge in the first tab. The second tab can keep showing the challenge until SSE reconnects or the page reloads. The C6 outbox triggers require a `hold_id`. The acting tab now closes the OTP card from the successful action response and reconnects reload the card history. The cross-tab reproduction still needs a browser check.
