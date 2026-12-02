@@ -2993,12 +2993,12 @@
             "n": 8,
             "rounds_per_intervention": 0,
             "teller_required": {
-              "count": 4,
+              "count": 6,
               "n": 8,
-              "rate": 0.5,
+              "rate": 0.75,
               "wilson_95": [
-                0.21521606221387757,
-                0.7847839377861224
+                0.40927543031016883,
+                0.9285207872478909
               ]
             }
           },
@@ -3219,7 +3219,7 @@
           "release_policy": "route_to_teller_after_cooldown",
           "rule_contributions": {
             "R01": 16,
-            "R02": 5,
+            "R02": 7,
             "R03": 7,
             "R04": 1,
             "R06": 1,
@@ -3264,16 +3264,16 @@
             "normal": 0
           },
           "intervention_effort": {
-            "answers_per_intervention": 2.4,
+            "answers_per_intervention": 3.2,
             "n": 10,
-            "rounds_per_intervention": 0.6,
+            "rounds_per_intervention": 0.8,
             "teller_required": {
-              "count": 6,
+              "count": 8,
               "n": 10,
-              "rate": 0.6,
+              "rate": 0.8,
               "wilson_95": [
-                0.31267376973365824,
-                0.8318196702937638
+                0.49016247153664183,
+                0.9433178485456247
               ]
             }
           },
@@ -3498,7 +3498,7 @@
           "release_policy": "route_to_teller_after_cooldown",
           "rule_contributions": {
             "R01": 16,
-            "R02": 5,
+            "R02": 7,
             "R03": 7,
             "R04": 1,
             "R06": 1,
@@ -3545,16 +3545,16 @@
             "normal": 0
           },
           "intervention_effort": {
-            "answers_per_intervention": 2.5833333333333335,
+            "answers_per_intervention": 3.3333333333333335,
             "n": 12,
-            "rounds_per_intervention": 0.8333333333333334,
+            "rounds_per_intervention": 1,
             "teller_required": {
-              "count": 9,
+              "count": 11,
               "n": 12,
-              "rate": 0.75,
+              "rate": 0.9166666666666666,
               "wilson_95": [
-                0.46769466506643426,
-                0.9110583316059453
+                0.646120088858883,
+                0.9851349055950829
               ]
             }
           },
@@ -3780,7 +3780,7 @@
           "release_policy": "route_to_teller_after_cooldown",
           "rule_contributions": {
             "R01": 16,
-            "R02": 5,
+            "R02": 7,
             "R03": 7,
             "R04": 1,
             "R06": 1,
@@ -4346,14 +4346,14 @@
           "release_policy": "reevaluate_after_cooldown",
           "rule_contributions": {
             "R01": 16,
-            "R02": 5,
+            "R02": 7,
             "R03": 7,
             "R04": 1,
             "R06": 1,
             "R09": 1,
             "R10": 1,
             "R13": 1,
-            "R16": 3
+            "R16": 5
           },
           "samples": {
             "fraud": 13,
@@ -4392,9 +4392,9 @@
             "normal": 0
           },
           "intervention_effort": {
-            "answers_per_intervention": 2.4,
+            "answers_per_intervention": 3.2,
             "n": 10,
-            "rounds_per_intervention": 0.6,
+            "rounds_per_intervention": 0.8,
             "teller_required": {
               "count": 4,
               "n": 10,
@@ -4629,7 +4629,7 @@
           "release_policy": "reevaluate_after_cooldown",
           "rule_contributions": {
             "R01": 16,
-            "R02": 5,
+            "R02": 7,
             "R03": 7,
             "R04": 1,
             "R06": 1,
@@ -4638,7 +4638,7 @@
             "R11": 1,
             "R12": 1,
             "R13": 1,
-            "R16": 2
+            "R16": 4
           },
           "samples": {
             "fraud": 13,
@@ -4677,9 +4677,9 @@
             "normal": 0
           },
           "intervention_effort": {
-            "answers_per_intervention": 2.5833333333333335,
+            "answers_per_intervention": 3.3333333333333335,
             "n": 12,
-            "rounds_per_intervention": 0.8333333333333334,
+            "rounds_per_intervention": 1,
             "teller_required": {
               "count": 7,
               "n": 12,
@@ -4915,7 +4915,7 @@
           "release_policy": "reevaluate_after_cooldown",
           "rule_contributions": {
             "R01": 16,
-            "R02": 5,
+            "R02": 7,
             "R03": 7,
             "R04": 1,
             "R06": 1,
@@ -4925,7 +4925,7 @@
             "R11": 1,
             "R12": 1,
             "R13": 1,
-            "R16": 2
+            "R16": 4
           },
           "samples": {
             "fraud": 13,
@@ -4971,7 +4971,7 @@
   },
   "versions": {
     "case_sha256": "3aa3a5b63d2ff37e7cc0741c8f0297105a63e6e4985fe182681be6dc3e72bb53",
-    "code_sha256": "76a822d75d115138057a5b52da48a40e476eca071a1eaeac6109fa10fc4ccdfe",
+    "code_sha256": "f705762dedda5f20efc7e25a49f031057fd00c248c2b6791e3cbc3ebc799d95d",
     "rules": "1.0.0"
   }
 }
