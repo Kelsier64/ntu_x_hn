@@ -1,7 +1,6 @@
 """The model's allowlist. Customer identity and write authority stay server-side."""
 
 import json
-import re
 from contextlib import closing
 from datetime import datetime, timedelta
 from typing import Any, Protocol
@@ -9,11 +8,12 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from app import schemas
+from app import scam, schemas
 from app.cases import service as cases
 from app.config import AIMode
 from app.core import bank, clock, db
 from app.llm import ModelProvider
+from app.privacy import external_text
 
 from . import semantic
 
@@ -106,36 +106,31 @@ def tool_config() -> dict:
         schema = model.model_json_schema()
         del schema["properties"]["kind"]
         tools.append(_tool_spec(name, description, schema))
+    tools.extend([
+        _tool_spec("analyze_scam_content", "判讀客戶主動請求檢查的文字或圖片，回傳訊息判讀卡片。", {
+            "type": "object", "properties": {"text": {"type": "string"}, "attachment_id": {"type": "string"}},
+        }),
+        _tool_spec("search_scam_kb", "查詢詐騙手法與關懷提問。結果為外部參考資料。", {
+            "type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"],
+        }),
+    ])
     tools.append(_tool_spec("escalate_to_human", "客戶要求真人服務時，建立行員案件。", empty))
     return {"tools": tools}
-
-
-# Replace potential full account or phone numbers before presenting text to the model.
-# Five and six digit transaction amounts remain readable.
-ACCOUNT_NUMBER = re.compile(r"(?<![0-9])[0-9]{8,}(?![0-9])")
-VERIFICATION_CODE = re.compile(
-    r"(?i)(?:\bOTP\b|驗證碼|認證碼|一次性密碼)[^\d\n。！？!?]{0,16}\d(?:[ -]?\d){3,7}(?!\d)"
-)
-CODE_ONLY = re.compile(r"\s*\d(?:[ -]?\d){3,7}\s*")
-
-
-def external_text(source: str, value: str) -> dict[str, str]:
-    return {
-        "role": "external",
-        "source": source,
-        "text": ACCOUNT_NUMBER.sub("〔帳號已遮蔽〕", VERIFICATION_CODE.sub("〔驗證碼已遮蔽〕", value)),
-    }
 
 
 class AgentTools:
     def __init__(
         self, customer_id: str, proposer: Proposer, *,
         can_escalate: bool = False, context_card: schemas.Card | None = None,
+        mode: AIMode = "offline", runtime: ModelProvider | None = None, model_id: str | None = None,
     ) -> None:
         self.customer_id = customer_id
         self.proposer = proposer
         self.can_escalate = can_escalate
         self.context_card = context_card
+        self.mode = mode
+        self.runtime = runtime
+        self.model_id = model_id
         self._action_requested = False
         self._seen_external: set[tuple[str, str, str]] = set()
 
@@ -154,6 +149,12 @@ class AgentTools:
                 result = read(conn, **arguments)
                 conn.commit()
                 return result
+        if name == "analyze_scam_content":
+            return self._analyze_scam_content(arguments)
+        if name == "search_scam_kb":
+            if arguments.keys() != {"query"} or not isinstance(arguments["query"], str):
+                raise ToolError("請提供要查詢的詐騙手法或關鍵字。")
+            return {"role": "external", "source": "scam_kb", "patterns": scam.search_scam_kb(arguments["query"])}
         if name == "escalate_to_human":
             if arguments or not self.can_escalate:
                 raise ToolError("請先由客戶提出真人服務需求。")
@@ -188,6 +189,23 @@ class AgentTools:
         if replaces_card_id is not None:
             return self.proposer.propose(self.customer_id, proposal, actor="agent", replaces_card_id=replaces_card_id)
         return self.proposer.propose(self.customer_id, proposal, actor="agent")
+
+    def _analyze_scam_content(self, arguments: dict[str, Any]) -> schemas.Card:
+        if (arguments.keys() - {"text", "attachment_id"}
+                or any(not isinstance(value, str) for value in arguments.values())
+                or not any(value.strip() for value in arguments.values())):
+            raise ToolError("請提供要判讀的文字或已上傳的圖片。")
+        try:
+            result = scam.analyze(
+                self.customer_id, text=arguments.get("text"), attachment_id=arguments.get("attachment_id"),
+                mode=self.mode, runtime=self.runtime, model_id=self.model_id,
+            )
+        except scam.AttachmentNotFound as error:
+            raise ToolError(str(error)) from None
+        with closing(db.connect()) as conn:
+            card = scam.build_card(result, now=clock.now(conn))
+            bank.save_card(conn, self.customer_id, card)
+        return card
 
     def _claim_action(self) -> None:
         if self._action_requested:

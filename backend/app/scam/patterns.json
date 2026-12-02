@@ -1,0 +1,85 @@
+{
+  "description": "Synthetic demo data. All patterns and example prompts are written for this demo.",
+  "patterns": [
+    {
+      "pattern_id": "investment_group",
+      "type": "investment",
+      "name": "投資群組邀約",
+      "keywords": ["投資群組", "投資老師", "保證獲利", "獲利截圖"],
+      "signs": ["群組裡有人用獲利截圖招攬入金。", "對方承諾固定獲利，並指定陌生帳戶收款。"],
+      "care_questions": ["您是怎麼認識這位投資聯絡人的？", "收款帳戶的戶名和您查到的公司名稱一致嗎？"]
+    },
+    {
+      "pattern_id": "fake_police",
+      "type": "fake_police",
+      "name": "冒稱警察或檢察官",
+      "keywords": ["檢察官", "警察", "假檢警", "監管帳戶"],
+      "signs": ["對方聲稱帳戶涉案，要求把存款交給指定帳戶保管。", "對方請您先不要和家人或行員提起。"],
+      "care_questions": ["對方請您怎麼處理帳戶裡的錢？", "您方便用自行查到的機關電話核對嗎？"]
+    },
+    {
+      "pattern_id": "romance",
+      "type": "romance",
+      "name": "網路交友借款",
+      "keywords": ["網路交友", "感情詐騙", "交友借錢", "沒見過面"],
+      "signs": ["聊得熟悉後，尚未見過面的對方以急事為由借款。", "對方請您代付費用給另一個人。"],
+      "care_questions": ["您和對方曾經當面見過嗎？", "這筆款項是付給對方本人，還是對方介紹的人？"]
+    },
+    {
+      "pattern_id": "installment_cancellation",
+      "type": "installment",
+      "name": "解除分期",
+      "keywords": ["解除分期", "重複扣款", "分期付款", "誤設分期"],
+      "signs": ["來電者聲稱訂單被誤設成分期付款。", "對方要求用網銀或提款機操作來更正扣款。"],
+      "care_questions": ["您在原購物平台的訂單上有看到這項分期嗎？", "對方請您在銀行介面做哪一項操作？"]
+    },
+    {
+      "pattern_id": "fake_customer_service",
+      "type": "fake_customer_service",
+      "name": "冒稱客服",
+      "keywords": ["客服", "選錯設定", "假退款", "帳號解鎖"],
+      "signs": ["自稱客服的人邀您離開官方管道，改用私人帳號聯絡。", "對方要求提供驗證資訊，或先完成一筆付款才能退款。"],
+      "care_questions": ["這段聯絡是從官方客服管道開始的嗎？", "您方便從官方頁面重新聯絡客服核對嗎？"]
+    },
+    {
+      "pattern_id": "fake_shopping",
+      "type": "fake_shopping",
+      "name": "假購物或假賣家",
+      "keywords": ["假購物", "假賣家", "賣家", "跳過平台", "私下付款"],
+      "signs": ["賣家用短時間優惠催促您在平台之外付款。", "付款方式或收款戶名和原訂單顯示的資訊不同。"],
+      "care_questions": ["您的訂單在原平台上查得到嗎？", "對方要求您改用哪一種付款方式？"]
+    },
+    {
+      "pattern_id": "job_fee",
+      "type": "job",
+      "name": "假兼職或求職",
+      "keywords": ["兼職", "打工", "求職", "刷單", "墊款任務"],
+      "signs": ["對方請您先墊付任務款，承諾之後一起退回並給佣金。", "名為入職手續的要求包含交出銀行帳戶的使用權。"],
+      "care_questions": ["工作開始前，對方有要求您出錢或提供帳戶使用權嗎？", "您是在哪裡查到這家公司的聯絡方式？"]
+    },
+    {
+      "pattern_id": "pay_to_withdraw",
+      "type": "withdrawal_fee",
+      "name": "先繳保證金才可出金",
+      "keywords": ["出金", "提領", "保證金", "繳稅才能出金", "先付押金"],
+      "signs": ["平台顯示有餘額，卻要求向另一個帳戶付款才能提領。", "對方把這筆付款稱為保證金、稅金或解鎖費。"],
+      "care_questions": ["對方說這筆費用會付到哪裡？", "目前您有從這個平台實際領回過款項嗎？"]
+    },
+    {
+      "pattern_id": "family_impersonation",
+      "type": "family_impersonation",
+      "name": "冒充家人借款",
+      "keywords": ["家人", "親友", "換號碼", "新門號", "冒充家人"],
+      "signs": ["陌生號碼自稱家人，說已經換了門號。", "對方以急事借錢，提供您從未用過的收款帳戶。"],
+      "care_questions": ["您方便用原本存的號碼聯絡這位家人嗎？", "家人以前有使用過這個收款帳戶嗎？"]
+    },
+    {
+      "pattern_id": "lottery_fee",
+      "type": "lottery",
+      "name": "假中獎通知",
+      "keywords": ["中獎", "抽獎", "領獎", "彩票", "獎金"],
+      "signs": ["對方通知您中獎，要求先匯稅金或手續費。", "對方用領獎期限催促您提供付款或驗證資訊。"],
+      "care_questions": ["您記得有參加這項活動嗎？", "您方便從主辦方的官方管道核對這則通知嗎？"]
+    }
+  ]
+}

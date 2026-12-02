@@ -9,7 +9,7 @@ from fastapi import HTTPException
 
 from app import schemas as s
 from app.agent import semantic
-from app.agent.tools import CODE_ONLY, VERIFICATION_CODE
+from app.privacy import CODE_ONLY, VERIFICATION_CODE
 from app.core import bank, clock, db
 
 from . import service, storage

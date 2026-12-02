@@ -19,8 +19,21 @@ COACHED_CUES = {
 }
 
 
+def _screenshot_text(message: ConversationMessage) -> str | None:
+    try:
+        value = json.loads(message.text)
+    except ValueError:
+        return None
+    if isinstance(value, dict) and value.get("source") == "screenshot" and isinstance(value.get("text"), str):
+        return value["text"]
+    return None
+
+
 def quote_matches(quote: str, message: ConversationMessage | None) -> bool:
-    return bool(message and quote.strip() and quote in message.text)
+    if message is None or not quote.strip():
+        return False
+    text = _screenshot_text(message) if message.role == "external" else message.text
+    return text is not None and quote in text
 
 
 def evidence_source(message: ConversationMessage | None, speaker: str | None = None) -> bool:
@@ -30,11 +43,7 @@ def evidence_source(message: ConversationMessage | None, speaker: str | None = N
         return speaker != "screenshot"
     if message.role != "external" or speaker not in (None, "screenshot"):
         return False
-    try:
-        value = json.loads(message.text)
-    except ValueError:
-        return False
-    return isinstance(value, dict) and value.get("source") == "screenshot"
+    return _screenshot_text(message) is not None
 
 
 def compute_semantic_level(

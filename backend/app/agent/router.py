@@ -15,13 +15,16 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict
 
 from app.bedrock import BedrockRuntime
+from app.cases import service as cases
 from app.config import AIMode, model_id_for
 from app.core import bank, clock, db
 from app.llm import BedrockProvider, ModelProvider, OpenAIProvider
+from app.privacy import CODE_ONLY, VERIFICATION_CODE
+from app.scam.display import ACKNOWLEDGE_LABEL, REPORT_LABEL
 from app.schemas import Card, ConversationMessage, StreamEvent
 
 from . import loop, offline
-from .tools import CODE_ONLY, VERIFICATION_CODE, AgentTools, CardsProposer, Proposer, ToolError
+from .tools import AgentTools, CardsProposer, Proposer, ToolError
 
 router = APIRouter()
 _bearer = HTTPBearer(auto_error=False)
@@ -102,19 +105,54 @@ def _card_events(customer_id: str, card: Card, context_card: Card | None) -> Ite
                 ]
     if updated is not None and updated.status != context_card.status:
         yield StreamEvent(type="card.updated", data=updated.model_dump(mode="json"))
+        if updated.id == card.id:
+            return
     for item in (card, *companions):
         yield StreamEvent(type="card", data=item.model_dump(mode="json"))
 
 
+def _scam_option_reply(customer_id: str, card_id: str, text: str) -> Iterator[str | Card]:
+    updated = None
+    with closing(db.connect()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        with conn:
+            card = bank.get_card(conn, card_id, customer_id=customer_id)
+            if (card is not None and card.status == "proposed"
+                    and (card.expires_at is None or card.expires_at > clock.now(conn))):
+                if text == REPORT_LABEL:
+                    cases.request_callback(conn, customer_id)
+                updated = card.model_copy(update={"status": "answered"})
+                bank.save_card(conn, customer_id, updated, expected_status="proposed")
+    if updated is None:
+        yield "這張判讀卡片已處理或已過期。若需要協助，您可以請我聯絡真人行員。"
+    else:
+        yield updated
+        yield "已為您聯絡真人行員，請稍候。" if text == REPORT_LABEL else "好的，如果還有疑問，我可以再協助您。"
+
+
+def _attachment_reply(tools: AgentTools, text: str, attachment_id: str) -> Iterator[Card | StreamEvent]:
+    try:
+        yield tools.call("analyze_scam_content", {"text": text, "attachment_id": attachment_id})
+    except ToolError as error:
+        yield StreamEvent(type="error", data={"code": "attachment_unavailable", "message": str(error)})
+
+
 def _turn_events(
     customer_id: str, customer_message_id: str, text: str, proposer: Proposer, mode: AIMode, runtime: ModelProvider,
-    context_card: Card | None,
+    context_card: Card | None, attachment_id: str | None,
 ) -> Iterator[StreamEvent]:
     model_id = model_id_for(mode)
     if type(proposer) is CardsProposer:
         proposer = CardsProposer(mode=mode, runtime=runtime, model_id=model_id, message_id=customer_message_id)
-    tools = AgentTools(customer_id, proposer, can_escalate=offline.wants_human(text), context_card=context_card)
-    if mode == "offline":
+    tools = AgentTools(
+        customer_id, proposer, can_escalate=offline.wants_human(text), context_card=context_card,
+        mode=mode, runtime=runtime, model_id=model_id,
+    )
+    if attachment_id is not None:
+        reply = _attachment_reply(tools, text, attachment_id)
+    elif context_card is not None and context_card.kind == "scam_analysis" and text in (REPORT_LABEL, ACKNOWLEDGE_LABEL):
+        reply = _scam_option_reply(customer_id, context_card.id, text)
+    elif mode == "offline":
         reply = offline.reply(text, tools)
     else:
         with closing(db.connect()) as conn:
@@ -168,9 +206,7 @@ def run_turn(
     text = normalize("NFKC", body.text).strip()
     if CODE_ONLY.fullmatch(text) or VERIFICATION_CODE.search(text):
         return _error("verification_in_chat", "請在銀行驗證卡上輸入驗證碼。")
-    elif body.attachment_id is not None:
-        return _error("attachment_unavailable", "目前無法在對話中讀取附件，請使用文字說明。")
-    elif not text:
+    elif not text and body.attachment_id is None:
         return _error("empty_message", "請輸入您想查詢的內容。")
     context_card = None
     if body.card_id is not None:
@@ -179,8 +215,9 @@ def run_turn(
         if context_card is None:
             raise HTTPException(404, "Card not found")
     message_id = f"m-{uuid4().hex}"
-    _add_message(customer_id, message_id, "customer", body.text)
-    return _turn_events(customer_id, message_id, text, proposer, mode, runtime, context_card)
+    if text:
+        _add_message(customer_id, message_id, "customer", body.text)
+    return _turn_events(customer_id, message_id, text, proposer, mode, runtime, context_card, body.attachment_id)
 
 
 @router.post("/chat")

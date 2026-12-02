@@ -162,6 +162,7 @@ def test_agent_tool_schemas_have_no_customer_id_or_execution(proposer):
         "get_accounts", "get_transactions", "get_payees", "get_bills", "get_limits",
         "propose_transfer", "propose_add_payee", "propose_change_limit", "propose_pay_bill",
         "propose_trusted_contact", "propose_predeclare", "escalate_to_human",
+        "analyze_scam_content", "search_scam_kb",
     }
     assert "customer_id" not in json.dumps(specs)
     tools = AgentTools(CUSTOMER, proposer)

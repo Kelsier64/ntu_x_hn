@@ -1,6 +1,7 @@
 """Model transports for the banking tool loop and evidence extraction."""
 
 import json
+from base64 import b64encode
 from collections.abc import Generator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
@@ -32,6 +33,12 @@ class ToolTurn:
     calls: list[dict]  # Tool IDs, names, and raw arguments for the shared loop.
 
 
+@dataclass(frozen=True)
+class ImageInput:
+    media_type: str
+    content: bytes
+
+
 ToolHistory = list[tuple[ToolTurn, list[dict]]]
 
 
@@ -40,7 +47,10 @@ class ModelProvider(Protocol):
         self, model_id: str, messages: list[dict], system: list[dict], tool_config: dict, previous: ToolHistory,
     ) -> Generator[str, None, ToolTurn]: ...
 
-    def structured_json(self, model_id: str, system: str, prompt: str, name: str, schema: dict) -> str: ...
+    def structured_json(
+        self, model_id: str, system: str, prompt: str, name: str, schema: dict,
+        *, image: ImageInput | None = None, temperature: float | None = None,
+    ) -> str: ...
 
 
 class BedrockProvider:
@@ -84,12 +94,20 @@ class BedrockProvider:
         output = [blocks[index] for index in sorted(blocks)]
         return ToolTurn(stop_reason, output, [block["toolUse"] for block in output if "toolUse" in block])
 
-    def structured_json(self, model_id: str, system: str, prompt: str, name: str, schema: dict) -> str:
+    def structured_json(
+        self, model_id: str, system: str, prompt: str, name: str, schema: dict,
+        *, image: ImageInput | None = None, temperature: float | None = None,
+    ) -> str:
+        content = [{"text": prompt}]
+        if image is not None:
+            content.append({"image": {
+                "format": image.media_type.removeprefix("image/"), "source": {"bytes": image.content},
+            }})
         response = self.runtime.converse(
             modelId=model_id,
             system=[{"text": system}],
-            messages=[{"role": "user", "content": [{"text": prompt}]}],
-            inferenceConfig={"temperature": 0, "maxTokens": 1600},
+            messages=[{"role": "user", "content": content}],
+            inferenceConfig={"temperature": temperature if temperature is not None else 0, "maxTokens": 1600},
             outputConfig={"textFormat": {"type": "json_schema", "structure": {"jsonSchema": {
                 "name": name, "schema": json.dumps(schema),
             }}}},
@@ -184,12 +202,23 @@ class OpenAIProvider:
         if response.status != "completed":
             raise ModelResponseError("OpenAI response did not complete")
 
-    def structured_json(self, model_id: str, system: str, prompt: str, name: str, schema: dict) -> str:
+    def structured_json(
+        self, model_id: str, system: str, prompt: str, name: str, schema: dict,
+        *, image: ImageInput | None = None, temperature: float | None = None,
+    ) -> str:
+        inputs = prompt
+        if image is not None:
+            encoded = b64encode(image.content).decode("ascii")
+            inputs = [{"role": "user", "content": [
+                {"type": "input_text", "text": prompt},
+                {"type": "input_image", "image_url": f"data:{image.media_type};base64,{encoded}", "detail": "auto"},
+            ]}]
         with _openai_errors():
             response = self.client.responses.create(
-                model=model_id, instructions=system, input=prompt, store=False,
+                model=model_id, instructions=system, input=inputs, store=False,
                 max_output_tokens=_OPENAI_OUTPUT_TOKENS,
                 text={"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}},
+                **({"temperature": temperature} if temperature is not None else {}),
             )
         self._check_completed(response)
         return response.output_text

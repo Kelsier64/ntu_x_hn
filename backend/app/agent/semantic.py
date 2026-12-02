@@ -60,8 +60,8 @@ class Extraction(BaseModel):
     suggested_question: str
 
 
-def _output_schema():
-    schema = Extraction.model_json_schema()
+def extraction_schema(model: type[BaseModel]) -> dict:
+    schema = model.model_json_schema()
     for item in (schema, *schema["$defs"].values()):
         item["additionalProperties"] = False
         item["required"] = list(item["properties"])
@@ -75,11 +75,11 @@ def _model_extract(messages, runtime: ModelProvider, model_id: str) -> Extractio
         "messages": [message.model_dump(include={"id", "role", "text"}) for message in messages],
     }, ensure_ascii=False)
     return Extraction.model_validate_json(runtime.structured_json(
-        model_id, _SYSTEM, prompt, "payment_evidence", _output_schema(),
+        model_id, _SYSTEM, prompt, "payment_evidence", extraction_schema(Extraction),
     ))
 
 
-def _offline(messages):
+def extract_offline(messages):
     evidence = []
     coached = []
     for message in messages:
@@ -127,7 +127,7 @@ def extract(
         return None, "no_context"
     try:
         if mode == "offline":
-            raw = _offline(sources.values())
+            raw = extract_offline(sources.values())
         elif runtime is not None:
             raw = _model_extract(sources.values(), runtime, model_id)
         else:
