@@ -1,10 +1,12 @@
 """Deterministic Traditional Chinese intents for the offline demo."""
 
+import json
 import re
 from decimal import Decimal
 from typing import Iterator
 from unicodedata import normalize
 
+from app.cards import display, service as cards
 from app.schemas import Card, ChangeLimitProposal, PredeclareProposal, TransferProposal
 
 from .tools import AgentTools
@@ -37,6 +39,43 @@ def _primary_account(tools: AgentTools) -> str | None:
     return accounts[0]["account_id"] if accounts else None
 
 
+def _balance(tools: AgentTools) -> Iterator[str | Card]:
+    accounts = tools.call("get_accounts", {})["accounts"]
+    rows = []
+    for account in accounts:
+        name = "主要帳戶" if account["is_primary"] else "帳戶"
+        rows.append(display.row(f"{name}（{account['account_id']}）", f"NT$ {account['balance']:,}"))
+    total = sum(account["balance"] for account in accounts)
+    rows.append(display.money("餘額合計", total))
+    card = cards.create_info_card(tools.customer_id, "帳戶餘額", rows)
+    yield f"您的帳戶餘額合計為 NT$ {total:,}。"
+    yield card
+
+
+def _recent_transactions(tools: AgentTools) -> Iterator[str | Card]:
+    transactions = tools.call("get_transactions", {})["transactions"][:5]
+    rows = []
+    for transaction in transactions:
+        direction = "支出" if transaction["from_account_id"] else "入帳"
+        memo = transaction["memo"]
+        row = display.row(f"{transaction['at'][:10]} {direction}", f"NT$ {transaction['amount']:,}")
+        if memo:
+            row["note"] = f"外部備註：{memo['text']}"
+        rows.append(row)
+    card = cards.create_info_card(tools.customer_id, "最近交易明細", rows)
+    yield "最近的交易明細如下。" if rows else "目前沒有交易明細。"
+    yield card
+
+
+def _transfer_prompt(tools: AgentTools) -> str:
+    payees = tools.call("get_payees", {})["payees"][:3]
+    prompt = "請問您想轉帳給誰，要轉多少新臺幣？"
+    if payees:
+        names = "、".join(json.dumps(payee["nickname"]["text"], ensure_ascii=False) for payee in payees)
+        prompt += f"您已有的收款人暱稱包括 {names}。"
+    return prompt
+
+
 def _add_payee(text: str, tools: AgentTools) -> Iterator[str | Card]:
     pair = _BANK_ACCOUNT.search(text)
     if pair:
@@ -50,10 +89,11 @@ def _add_payee(text: str, tools: AgentTools) -> Iterator[str | Card]:
         bank_code, account_no = bank[1], account[1]
     name = _NICKNAME.search(text)
     nickname = name[1] if name else "新收款人"
-    yield tools.call("propose_add_payee", {
+    card = tools.call("propose_add_payee", {
         "bank_code": bank_code, "account_no": account_no, "nickname": nickname,
     })
     yield "我已準備新增收款人的申請，請在卡片上確認資料。"
+    yield card
 
 
 def _transfer_rent(tools: AgentTools) -> Iterator[str | Card]:
@@ -67,11 +107,12 @@ def _transfer_rent(tools: AgentTools) -> Iterator[str | Card]:
             and row["status"] == "completed" and row["memo"] and row["memo"]["text"] == "房租"
         ), None)
         if previous_rent is not None:
-            yield tools.call("propose_transfer", {
+            card = tools.call("propose_transfer", {
                 "from_account_id": previous_rent["from_account_id"], "payee_id": landlord["payee_id"],
                 "amount": previous_rent["amount"], "memo": "房租", "purpose": "房租",
             })
             yield "我用上個月的金額準備了房租轉帳，請查看卡片。"
+            yield card
             return
     yield "我找不到房東上個月的房租紀錄。請提供收款人及金額。"
 
@@ -86,11 +127,12 @@ def _transfer_to_recent_payee(text: str, tools: AgentTools, purpose: str) -> Ite
     if not payees or account is None:
         yield "請先新增收款人，並確認您有可用的扣款帳戶。"
         return
-    yield tools.call("propose_transfer", {
+    card = tools.call("propose_transfer", {
         "from_account_id": account, "payee_id": payees[-1]["payee_id"], "amount": amount,
         "purpose": purpose,
     })
     yield "我已準備轉帳卡片，請依卡片上的指示查看。"
+    yield card
 
 
 def _change_limit(text: str, tools: AgentTools) -> Iterator[str | Card]:
@@ -102,8 +144,9 @@ def _change_limit(text: str, tools: AgentTools) -> Iterator[str | Card]:
     if account is None:
         yield "我找不到可調整限額的帳戶。"
         return
-    yield tools.call("propose_change_limit", {"account_id": account, "new_daily_limit": amount})
+    card = tools.call("propose_change_limit", {"account_id": account, "new_daily_limit": amount})
     yield "我已準備調整限額的申請，請在卡片上確認。"
+    yield card
 
 
 def _pay_bill(text: str, tools: AgentTools) -> Iterator[str | Card]:
@@ -123,10 +166,11 @@ def _pay_bill(text: str, tools: AgentTools) -> Iterator[str | Card]:
     if account is None:
         yield "我找不到可用的扣款帳戶。"
         return
-    yield tools.call("propose_pay_bill", {
+    card = tools.call("propose_pay_bill", {
         "bill_id": candidates[0]["bill_id"], "from_account_id": account,
     })
     yield "我已準備繳費卡片，請確認金額和扣款帳戶。"
+    yield card
 
 
 def _edit_amount(text: str, tools: AgentTools, card: Card) -> Iterator[str | Card]:
@@ -142,8 +186,9 @@ def _edit_amount(text: str, tools: AgentTools, card: Card) -> Iterator[str | Car
     else:
         yield "這張卡片沒有可用文字修改的金額。"
         return
-    yield tools.call(f"propose_{proposal.kind}", arguments)
+    replacement = tools.call(f"propose_{proposal.kind}", arguments)
     yield "我已依新的金額重新準備卡片，請查看。"
+    yield replacement
 
 
 def reply(text: str, tools: AgentTools) -> Iterator[str | Card]:
@@ -160,19 +205,15 @@ def reply(text: str, tools: AgentTools) -> Iterator[str | Card]:
     elif tools.context_card is not None and text.startswith("確認"):
         yield "請使用銀行卡片上的確認按鈕。"
     elif any(word in text for word in ("餘額", "還有多少錢", "還剩多少", "還有多少存款")):
-        accounts = tools.call("get_accounts", {})["accounts"]
-        total = sum(account["balance"] for account in accounts)
-        yield f"您目前所有帳戶的餘額合計為 NT$ {total:,}。"
+        yield from _balance(tools)
     elif any(word in text for word in ("明細", "交易紀錄", "交易記錄", "最近交易")):
-        rows = tools.call("get_transactions", {})["transactions"]
-        if not rows:
-            yield "目前沒有交易明細。"
-            return
-        yield "最近的交易明細如下。"
-        for row in rows[:5]:
-            direction = "支出" if row["from_account_id"] else "入帳"
-            memo = f"（外部備註「{row['memo']['text']}」）" if row["memo"] else ""
-            yield f"\n{row['at'][:10]} {direction} NT$ {row['amount']:,}{memo}"
+        yield from _recent_transactions(tools)
+    elif text == "轉帳":
+        yield _transfer_prompt(tools)
+    elif text in ("這是詐騙嗎", "這是詐騙嗎?"):
+        yield "請貼上您收到的訊息，或上傳截圖，我可以幫您查看。\n不要依對方指示操作轉帳，也不要提供驗證碼。"
+    elif text == "我好像被騙了":
+        yield "我可以現在幫您聯絡真人行員。若您願意，請回覆「找真人」。也請立即撥打 165 反詐騙諮詢專線。"
     elif re.search(r"(?:新增|加一[個筆]|添加|設定).*(?:收款人|收款帳戶|約定帳戶|約定轉帳)", text):
         yield from _add_payee(text, tools)
     elif "限額" in text and any(word in text for word in ("調高", "提高", "改", "調整", "升")):

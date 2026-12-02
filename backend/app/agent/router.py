@@ -3,6 +3,7 @@
 import json
 from collections.abc import Iterator
 from contextlib import closing
+from datetime import datetime
 from functools import cache
 from typing import Annotated, Literal
 from unicodedata import normalize
@@ -68,10 +69,12 @@ def _customer(credentials: Annotated[HTTPAuthorizationCredentials | None, Depend
 Customer = Annotated[str, Depends(_customer)]
 
 
-def _add_message(customer_id: str, message_id: str, role: Literal["customer", "agent"], text: str) -> None:
+def _add_message(
+    customer_id: str, message_id: str, role: Literal["customer", "agent"], text: str, *, at: datetime | None = None,
+) -> None:
     with closing(db.connect()) as conn:
         bank.add_message(conn, customer_id, ConversationMessage(
-            id=message_id, role=role, text=text, at=clock.now(conn),
+            id=message_id, role=role, text=text, at=at if at is not None else clock.now(conn),
         ))
 
 
@@ -125,12 +128,16 @@ def _turn_events(
     message_id = f"m-{uuid4().hex}"
     chunks = []
     error_event = None
+    message_at = None
     try:
         for item in reply:
             if isinstance(item, StreamEvent):
                 error_event = item
                 break
             if isinstance(item, Card):
+                if mode == "offline" and message_at is None:
+                    # History displays messages before cards that share a timestamp.
+                    message_at = item.created_at
                 yield from _card_events(customer_id, item, context_card)
             else:
                 chunks.append(item)
@@ -148,7 +155,7 @@ def _turn_events(
     finally:
         reply.close()
         if chunks:
-            _add_message(customer_id, message_id, "agent", "".join(chunks))
+            _add_message(customer_id, message_id, "agent", "".join(chunks), at=message_at)
     if error_event:
         yield error_event
     else:

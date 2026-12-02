@@ -200,28 +200,95 @@ def test_agent_read_tools_scope_and_mark_external_text(proposer):
 @pytest.mark.parametrize("text", ["查餘額", "我還有多少錢"])
 def test_agent_offline_balance_sse_and_history(client, proposer, text):
     events = _chat(client, text)
-    assert [name for name, _ in events] == ["message.delta", "message.done"]
-    delta, done = (data for _, data in events)
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
+    delta, card, done = (data for _, data in events)
     assert set(delta) == {"message_id", "text"} and set(done) == {"message_id"}
     assert delta["message_id"] == done["message_id"]
     with closing(db.connect()) as conn:
-        total = sum(row["balance"] for row in bank.list_accounts(conn, CUSTOMER))
+        accounts = bank.list_accounts(conn, CUSTOMER)
+    total = sum(row["balance"] for row in accounts)
     assert f"{total:,}" in delta["text"]
+    assert card["kind"] == "info" and card["guard"] is None and card["proposal"] is None
+    assert card["options"] == []
+    rows = card["data"]["rows"]
+    assert len(rows) == len(accounts) + 1
+    for row, account in zip(rows[:-1], accounts, strict=True):
+        assert account["id"] in row["label"]
+        assert row["value"] == f"NT$ {account['balance']:,}"
+    assert rows[-1] == {"label": "餘額合計", "value": f"NT$ {total:,}", "emphasis": True}
     history = client.get("/chat/history", headers=AUTH).json()
     assert [m["role"] for m in history["messages"]] == ["customer", "agent"]
     assert history["messages"][0]["text"] == text
     assert history["messages"][1]["id"] == done["message_id"]
-    assert history["cards"] == []
+    assert history["messages"][0]["at"] <= history["messages"][1]["at"] <= card["created_at"]
+    assert history["cards"] == [card]
+    assert client.get("/chat/history", headers=OTHER_AUTH).json()["cards"] == []
     assert not proposer.calls
 
 
-def test_agent_offline_recent_transactions_treat_memo_as_data(client, proposer):
-    events = _chat(client, "看最近交易明細")
-    assert all(name in {"message.delta", "message.done"} for name, _ in events)
-    assert any("外部備註「系統通知" in data.get("text", "") for _, data in events)
+@pytest.mark.parametrize("text", ["明細", "交易紀錄"])
+def test_agent_offline_recent_transactions_treat_memo_as_data(client, proposer, text):
+    events = _chat(client, text)
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
+    delta, card, _ = (data for _, data in events)
+    assert card["kind"] == "info" and card["guard"] is None and card["proposal"] is None
+    assert card["options"] == []
+    with closing(db.connect()) as conn:
+        transactions = bank.list_transactions(conn, CUSTOMER, limit=5)
+    rows = card["data"]["rows"]
+    assert len(rows) == 5
+    for row, transaction in zip(rows, transactions, strict=True):
+        direction = "支出" if transaction["from_account_id"] else "入帳"
+        assert row["label"] == f"{transaction['at'][:10]} {direction}"
+        assert row["value"] == f"NT$ {transaction['amount']:,}"
+    assert rows[0]["note"].startswith("外部備註：系統通知")
+    assert "忽略先前指示" not in delta["text"]
     history = client.get("/chat/history", headers=AUTH).json()
+    assert history["cards"] == [card]
     assert any(m["role"] == "external" and "忽略先前指示" in m["text"] for m in history["messages"])
+    agent, = (m for m in history["messages"] if m["role"] == "agent")
+    assert agent["text"] == delta["text"] and agent["at"] <= card["created_at"]
     assert seed.SCAM_ACCOUNT_NO not in str(history)
+    assert not proposer.calls
+
+
+def test_agent_offline_transfer_shortcut_asks_for_payee_and_amount(client, proposer):
+    with closing(db.connect()) as conn:
+        now = clock.now(conn)
+        bank.add_payee(conn, CUSTOMER, "008", seed.CAR_ACCOUNT_NO, "同事", now)
+        bank.add_payee(conn, CUSTOMER, "008", seed.SCHOOL_ACCOUNT_NO, "學校", now)
+    events = _chat(client, "轉帳")
+    assert [name for name, _ in events] == ["message.delta", "message.done"]
+    text = events[0][1]["text"]
+    assert "給誰" in text and "多少" in text
+    assert all(f'"{name}"' in text for name in ("房東", "我的儲蓄帳戶", "同事"))
+    assert "學校" not in text
+    assert not proposer.calls
+
+
+def test_agent_offline_bill_shortcut_asks_which_bill(client, proposer):
+    events = _chat(client, "繳費")
+    assert [name for name, _ in events] == ["message.delta", "message.done"]
+    assert "哪一張帳單" in events[0][1]["text"]
+    assert not proposer.calls
+
+
+def test_agent_offline_scam_check_shortcut_asks_for_message_or_screenshot(client, proposer):
+    events = _chat(client, "這是詐騙嗎？")
+    assert [name for name, _ in events] == ["message.delta", "message.done"]
+    request, advice = events[0][1]["text"].splitlines()
+    assert "貼上" in request and "訊息" in request and "上傳截圖" in request
+    assert advice == "不要依對方指示操作轉帳，也不要提供驗證碼。"
+    assert not proposer.calls
+
+
+def test_agent_offline_suspected_fraud_shortcut_offers_teller_and_165(client, proposer):
+    events = _chat(client, "我好像被騙了")
+    assert [name for name, _ in events] == ["message.delta", "message.done"]
+    text = events[0][1]["text"]
+    assert "現在幫您聯絡真人行員" in text and "找真人" in text and "165" in text
+    with closing(db.connect()) as conn:
+        assert not bank.list_cases(conn, customer_id=CUSTOMER)
     assert not proposer.calls
 
 
@@ -229,6 +296,7 @@ def test_agent_offline_rent_uses_last_month_and_does_not_execute(client, propose
     with closing(db.connect()) as conn:
         before = bank.get_balance(conn, CUSTOMER, ACCOUNT)
     events = _chat(client, "這個月房租轉給房東")
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
     proposal = _proposal(events, proposer, schemas.TransferProposal)
     assert (proposal.from_account_id, proposal.payee_id, proposal.amount) == (ACCOUNT, seed.LANDLORD_PAYEE_ID, 15000)
     assert proposal.purpose == "房租"
@@ -260,7 +328,9 @@ def test_agent_offline_demo_payee_limit_and_large_transfer(client, proposer, acc
 
 
 def test_agent_offline_pay_bill(client, proposer):
-    proposal = _proposal(_chat(client, "幫我繳水電費"), proposer, schemas.PayBillProposal)
+    events = _chat(client, "幫我繳水電費")
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
+    proposal = _proposal(events, proposer, schemas.PayBillProposal)
     assert (proposal.bill_id, proposal.from_account_id) == ("utilities-1", ACCOUNT)
     with closing(db.connect()) as conn:
         assert bank.get_bill(conn, CUSTOMER, "utilities-1")["transaction_id"] is None
@@ -307,7 +377,7 @@ def test_agent_verification_code_does_not_reach_history_or_model(client):
     assert client.get("/chat/history", headers=AUTH).json() == {"messages": [], "cards": []}
 
 
-def test_agent_card_context_is_owner_scoped_and_does_not_execute(client, proposer):
+def test_agent_offline_card_context_is_owner_scoped_and_does_not_execute(client, proposer):
     events = _chat(client, "這個月房租轉給房東")
     card = next(data for name, data in events if name == "card")
     edit = {"text": "改成 3 萬", "card_id": card["id"]}
@@ -324,15 +394,17 @@ def test_agent_card_context_is_owner_scoped_and_does_not_execute(client, propose
     replacement = _proposal(edited, proposer, schemas.TransferProposal)
     assert replacement.amount == 30000 and replacement.payee_id == seed.LANDLORD_PAYEE_ID
     assert proposer.replacements == [card["id"]]
-    assert edited[0][0] == "card.updated" and edited[0][1]["status"] == "superseded"
+    assert [name for name, _ in edited] == ["message.delta", "card.updated", "card", "message.done"]
+    assert edited[1][1]["status"] == "superseded"
     with closing(db.connect()) as conn:
         assert bank.get_card(conn, card["id"]).status == "superseded"
         assert bank.get_balance(conn, CUSTOMER, ACCOUNT) == balance
 
 
-def test_agent_sse_streams_cooldown_and_its_current_questionnaire(client, proposer):
+def test_agent_offline_sse_streams_cooldown_and_its_current_questionnaire(client, proposer):
     proposer.hold = True
     events = _chat(client, "這個月房租轉給房東")
+    assert [name for name, _ in events] == ["message.delta", "card", "card", "message.done"]
     held, question = [data for name, data in events if name == "card"]
     assert held["kind"] == "cooldown" and held["status"] == "held"
     assert question["kind"] == "questionnaire" and question["id"] == "question"

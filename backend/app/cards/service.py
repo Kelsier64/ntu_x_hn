@@ -1,11 +1,12 @@
-"""Create guarded cards and holds. The agent's entry point is propose()."""
+"""Create information cards, guarded proposal cards, and holds."""
 
 import sqlite3
+from contextlib import closing
 from datetime import timedelta
 from uuid import uuid4
 
 from app import guard, schemas as s
-from app.core import bank, clock
+from app.core import bank, clock, db
 from app.cases import service as cases
 
 from . import display, storage
@@ -234,6 +235,17 @@ def _supersede(conn, customer_id, version, actor, replaces_card_id, now):
             bank.save_card(conn, customer_id, old)
             conn.execute("DELETE FROM card_otp WHERE card_id = ?", (old.id,))
             bank.append_audit(conn, customer_id, actor, "card_superseded", now, data={"card_id": old.id})
+
+
+def create_info_card(customer_id: str, title: str, rows: list[dict]) -> s.Card:
+    """Store a display-only card in the customer's chat history."""
+    with closing(db.connect()) as conn:
+        card = s.Card(
+            id=uuid4().hex, kind="info", title=title, body="", status="proposed",
+            created_at=clock.now(conn), allow_free_text=False, data={"rows": rows},
+        )
+        bank.save_card(conn, customer_id, card)
+    return card
 
 
 def propose(
