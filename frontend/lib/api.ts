@@ -36,7 +36,15 @@ export async function api<T>(path: string, init: RequestInit & { token?: string 
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...headers },
   });
   const text = await res.text();
-  const body = text ? JSON.parse(text) : null;
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch (err) {
+      if (res.ok) throw err;
+      body = text;
+    }
+  }
   if (!res.ok) throw new ApiError(res.status, body);
   return body as T;
 }
@@ -90,7 +98,12 @@ export async function sendChat(text: string, cardId: string | null, onEvent: (e:
 }
 
 /** Long-lived subscription for card updates, cases and notifications. Returns an abort function. */
-export function subscribe(channel: "customer" | "teller" | "contact", token: string, onEvent: (e: StreamEvent) => void) {
+export function subscribe(
+  channel: "customer" | "teller" | "contact",
+  token: string,
+  onEvent: (e: StreamEvent) => void,
+  onConnect?: () => void,
+) {
   const ctrl = new AbortController();
   (async () => {
     let wait = 2000;
@@ -101,10 +114,13 @@ export function subscribe(channel: "customer" | "teller" | "contact", token: str
           signal: ctrl.signal,
         });
         if (res.ok) {
+          if (ctrl.signal.aborted) break;
           wait = 2000;
-          await readEvents(res, onEvent);
+          onConnect?.();
+          await readEvents(res, (event) => {
+            if (!ctrl.signal.aborted) onEvent(event);
+          });
         } else {
-          // 404 until the backend serves /events (C6): back off instead of retrying every 2 s.
           wait = Math.min(wait * 2, 60_000);
         }
       } catch {
@@ -162,8 +178,7 @@ export interface DemoState {
 
 /** True when the endpoint is missing or the backend is down, so a screen may fall back to mock data. */
 export function unavailable(err: unknown): boolean {
-  if (err instanceof ApiError) return err.status === 404 || err.status === 405 || err.status >= 500;
-  return true; // network error or unparsable body
+  return err instanceof ApiError && (err.status === 404 || err.status >= 500);
 }
 
 const teller = { token: tokenFor("teller") };
@@ -172,8 +187,8 @@ const post = (body?: unknown) => ({ method: "POST", body: body === undefined ? u
 export const tellerApi = {
   cases: (status?: Case["status"]) => api<Case[]>(`/teller/cases${status ? `?status=${status}` : ""}`, teller),
   get: (id: string) => api<Case>(`/teller/cases/${id}`, teller),
-  release: (id: string, reason: string, verified_reasons: string[]) =>
-    api<Case>(`/teller/cases/${id}/release`, { ...teller, ...post({ reason, verified_reasons }) }),
+  release: (id: string, proposal_version: string, reason: string, verified_reasons: string[]) =>
+    api<Case>(`/teller/cases/${id}/release`, { ...teller, ...post({ proposal_version, reason, verified_reasons }) }),
   keep: (id: string, note: string) => api<Case>(`/teller/cases/${id}/keep`, { ...teller, ...post({ note }) }),
   report: (id: string, note: string) => api<Case>(`/teller/cases/${id}/report`, { ...teller, ...post({ note }) }),
   feedback: (id: string, feedback: "correct" | "false_positive") =>

@@ -24,26 +24,41 @@ export default function ContactPage() {
 
   useEffect(() => {
     const customer = currentCustomer();
-    let stop: (() => void) | undefined;
-    contactApi
-      .notifications(customer)
-      .then((list) => {
-        setItems([...list].sort((a, b) => b.created_at.localeCompare(a.created_at)));
-        stop = subscribe("contact", tokenFor("contact", customer), (e) => {
-          if (e.type === "contact.notification") {
-            const n = e.data as unknown as ContactNotification;
-            setItems((list) => [n, ...list.filter((x) => x.id !== n.id)]);
-          }
-        });
-      })
-      .catch((err) => {
-        if (unavailable(err)) {
+    let loading: Set<string> | null = null;
+    const load = async () => {
+      const changed = new Set<string>();
+      loading = changed;
+      try {
+        const list = await contactApi.notifications(customer);
+        if (loading !== changed) return;
+        setItems((current) => [
+          ...current.filter((n) => changed.has(n.id)),
+          ...list.filter((n) => !changed.has(n.id)),
+        ].sort((a, b) => b.created_at.localeCompare(a.created_at)));
+        setMock(false);
+      } catch (err) {
+        if (loading === changed && unavailable(err)) {
           setMock(true);
           setItems(sampleNotifications);
         }
-      })
-      .finally(() => setLoaded(true));
-    return () => stop?.();
+      } finally {
+        if (loading === changed) {
+          loading = null;
+          setLoaded(true);
+        }
+      }
+    };
+    void load();
+    const stop = subscribe("contact", tokenFor("contact", customer), (e) => {
+      if (e.type !== "contact.notification") return;
+      const n = e.data as unknown as ContactNotification;
+      loading?.add(n.id);
+      setItems((list) => [n, ...list.filter((x) => x.id !== n.id)]);
+    }, load);
+    return () => {
+      loading = null;
+      stop();
+    };
   }, []);
 
   const mark = (id: string, r: Reply) => setReplies((s) => ({ ...s, [id]: [...(s[id] ?? []).filter((x) => x !== r), r] }));

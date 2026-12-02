@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { money } from "@/components/cards/CardView";
 import { IconAlert, IconCheck, IconClock, IconHeadset, IconShield, IconTransfer, IconUser } from "@/components/icons";
-import { hhmm, subscribe, tellerApi, tokenFor, unavailable } from "@/lib/api";
+import { ApiError, hhmm, subscribe, tellerApi, tokenFor, unavailable } from "@/lib/api";
 import type { Basis, Case, ConversationMessage, Proposal, ReasonItem } from "@/lib/contracts";
 import { sampleCases } from "@/lib/mock";
 
@@ -73,30 +73,51 @@ export default function TellerPage() {
   const [mock, setMock] = useState(false);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [loaded, setLoaded] = useState(false);
+  const casesChangedDuringLoad = useRef<Set<string> | null>(null);
 
   const upsert = useCallback((c: Case, isNew = false) => {
-    setCases((list) => sortCases([c, ...list.filter((x) => x.id !== c.id)]));
+    casesChangedDuringLoad.current?.add(c.id);
+    setCases((list) => {
+      const existing = list.find((item) => item.id === c.id);
+      if (existing && (existing.updated_at > c.updated_at ||
+          (existing.updated_at === c.updated_at && existing.timeline.length > c.timeline.length))) return list;
+      return sortCases([c, ...list.filter((x) => x.id !== c.id)]);
+    });
     if (isNew) setFresh((s) => new Set(s).add(c.id));
   }, []);
 
   useEffect(() => {
-    let stop: (() => void) | undefined;
-    tellerApi
-      .cases()
-      .then((list) => {
-        setCases(sortCases(list));
-        stop = subscribe("teller", tokenFor("teller"), (e) => {
-          if (e.type === "case.created" || e.type === "case.updated") upsert(e.data as unknown as Case, e.type === "case.created");
-        });
-      })
-      .catch((err) => {
-        if (unavailable(err)) {
+    const load = async () => {
+      const changed = new Set<string>();
+      casesChangedDuringLoad.current = changed;
+      try {
+        const list = await tellerApi.cases();
+        if (casesChangedDuringLoad.current !== changed) return;
+        setCases((current) => sortCases([
+          ...list.filter((c) => !changed.has(c.id)),
+          ...current.filter((c) => changed.has(c.id)),
+        ]));
+        setMock(false);
+      } catch (err) {
+        if (casesChangedDuringLoad.current === changed && unavailable(err)) {
           setMock(true);
           setCases(sortCases(sampleCases));
         }
-      })
-      .finally(() => setLoaded(true));
-    return () => stop?.();
+      } finally {
+        if (casesChangedDuringLoad.current === changed) {
+          casesChangedDuringLoad.current = null;
+          setLoaded(true);
+        }
+      }
+    };
+    void load();
+    const stop = subscribe("teller", tokenFor("teller"), (e) => {
+      if (e.type === "case.created" || e.type === "case.updated") upsert(e.data as unknown as Case, e.type === "case.created");
+    }, load);
+    return () => {
+      casesChangedDuringLoad.current = null;
+      stop();
+    };
   }, [upsert]);
 
   const shown = cases.filter((c) => (tab === "open" ? c.status === "open" : c.status !== "open"));
@@ -120,8 +141,8 @@ export default function TellerPage() {
         </span>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[300px] shrink-0 flex-col border-r border-line bg-surface lg:w-[340px]">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside className="flex max-h-[38vh] shrink-0 flex-col border-b border-line bg-surface md:max-h-none md:w-[300px] md:border-b-0 md:border-r lg:w-[340px]">
           <div className="flex gap-1 border-b border-line p-2" role="tablist">
             {(
               [
@@ -168,7 +189,7 @@ export default function TellerPage() {
           </ul>
         </aside>
 
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {current ? (
             <CaseDetail
               key={current.id}
@@ -180,7 +201,7 @@ export default function TellerPage() {
               }}
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-[0.9rem] text-faint">{loaded ? "請從左側選一個案件" : "載入中…"}</div>
+            <div className="flex h-full items-center justify-center text-[0.9rem] text-faint">{loaded ? "請從案件清單選一個案件" : "載入中…"}</div>
           )}
         </main>
       </div>
@@ -493,6 +514,8 @@ function Conversation({ messages }: { messages: ConversationMessage[] }) {
   );
 }
 
+const PROPOSAL_CHANGED = "客戶已修改這筆交易，請重新檢視後再放行。";
+
 function Actions({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: Case) => void }) {
   const open = c.status === "open";
   const [note, setNote] = useState("");
@@ -500,7 +523,21 @@ function Actions({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: 
   const [armReport, setArmReport] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reviewedVersion, setReviewedVersion] = useState(c.proposal_version);
+  const proposalVersion = c.proposal_version;
+  const previousVersion = useRef(proposalVersion);
+  const releaseVersion = mock ? "mock" : proposalVersion === reviewedVersion ? proposalVersion : null;
   const concerns = c.reasons.filter((r) => r.points > 0);
+
+  useEffect(() => {
+    if (previousVersion.current === proposalVersion) return;
+    previousVersion.current = proposalVersion;
+    setReviewedVersion(proposalVersion);
+    setNote("");
+    setVerified([]);
+    setArmReport(false);
+    setError(PROPOSAL_CHANGED);
+  }, [proposalVersion]);
 
   const run = async (label: string, call: () => Promise<Case>, local: Partial<Case>) => {
     setBusy(true);
@@ -514,7 +551,21 @@ function Actions({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: 
       }
       setArmReport(false);
     } catch (err) {
-      setError(`沒有完成：${err instanceof Error ? err.message : String(err)}`);
+      const body = err instanceof ApiError ? err.body as { detail?: { code?: string } } | null : null;
+      if (err instanceof ApiError && err.status === 409 && body?.detail?.code === "case_proposal_changed") {
+        setNote("");
+        setVerified([]);
+        setArmReport(false);
+        setError(PROPOSAL_CHANGED);
+        try {
+          onChange(await tellerApi.get(c.id));
+        } catch {
+          setReviewedVersion(null);
+          setError(`${PROPOSAL_CHANGED}案件重新載入失敗，請稍後再試。`);
+        }
+      } else {
+        setError(`沒有完成：${err instanceof Error ? err.message : String(err)}`);
+      }
     } finally {
       setBusy(false);
     }
@@ -567,8 +618,11 @@ function Actions({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: 
           </p>
           <div className="flex flex-wrap gap-2">
             <button
-              disabled={busy || !note.trim()}
-              onClick={() => run("放行此筆", () => tellerApi.release(c.id, note.trim(), verified), { status: "released" })}
+              disabled={busy || !note.trim() || !releaseVersion}
+              onClick={() => {
+                if (!releaseVersion) return;
+                void run("放行此筆", () => tellerApi.release(c.id, releaseVersion, note.trim(), verified), { status: "released" });
+              }}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand-600 px-4 text-[0.9rem] font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-line disabled:text-faint"
             >
               <IconCheck size={16} />
@@ -633,7 +687,7 @@ function Actions({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: 
           ))}
         </div>
       </div>
-      {error ? <p className="text-[0.85rem] text-alert-600">{error}</p> : null}
+      {error ? <p role="status" className="text-[0.85rem] text-alert-600">{error}</p> : null}
     </div>
   );
 }

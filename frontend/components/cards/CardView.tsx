@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { Answer, Card, CardKind, CardOption } from "@/lib/contracts";
+import type { Answer, Card, CardKind, CardOption, Question } from "@/lib/contracts";
 import { simNow } from "@/lib/clock";
 import { isActionable } from "@/lib/contracts";
 import {
@@ -27,7 +27,7 @@ import {
 
 export interface CardHandlers {
   onOption?: (card: Card, option: CardOption) => void;
-  onAnswers?: (card: Card, answers: Answer[]) => void;
+  onAnswers?: (card: Card, answers: Answer[]) => void | Promise<void>;
   onFreeText?: (card: Card, text: string) => void;
   onVerify?: (card: Card, code: string) => void;
 }
@@ -64,7 +64,7 @@ function rowsOf(card: Card): Row[] {
   return Array.isArray(card.data.rows) ? (card.data.rows as Row[]) : [];
 }
 
-export function CardView({ card, ...handlers }: { card: Card } & CardHandlers) {
+export function CardView({ card, readOnly = false, ...handlers }: { card: Card; readOnly?: boolean } & CardHandlers) {
   const meta = KIND[card.kind];
   const live = isActionable(card);
   const Icon = meta.icon;
@@ -84,7 +84,7 @@ export function CardView({ card, ...handlers }: { card: Card } & CardHandlers) {
   return (
     <article
       className={`card-in overflow-hidden rounded-[var(--radius-card)] border ${frame} ${live ? "" : "opacity-60 saturate-50"}`}
-      aria-disabled={!live}
+      aria-disabled={!live || readOnly}
     >
       <header className={`flex items-center gap-2 px-4 py-2 text-[0.8rem] font-medium tracking-wide ${band}`}>
         <Icon size={16} />
@@ -104,13 +104,13 @@ export function CardView({ card, ...handlers }: { card: Card } & CardHandlers) {
         <h3 className="text-[1.05rem] font-semibold leading-snug">{card.title}</h3>
         {card.body ? <p className="mt-1 text-[0.92rem] leading-relaxed text-muted">{card.body}</p> : null}
 
-        <KindBody card={card} live={live} {...handlers} />
+        <KindBody card={card} live={live && !readOnly} {...handlers} />
 
-        {card.kind !== "questionnaire" && card.kind !== "verify" && card.options.length > 0 ? (
+        {!readOnly && card.kind !== "questionnaire" && card.kind !== "verify" && card.options.length > 0 ? (
           <Options card={card} live={live} onOption={handlers.onOption} />
         ) : null}
 
-        {card.allow_free_text && card.kind !== "verify" && live ? (
+        {card.allow_free_text && card.kind !== "verify" && live && !readOnly ? (
           <FreeText card={card} onFreeText={handlers.onFreeText} />
         ) : null}
       </div>
@@ -233,25 +233,65 @@ function Questionnaire({
 }: { card: Card; live: boolean } & Pick<CardHandlers, "onAnswers" | "onOption">) {
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [other, setOther] = useState<Record<string, string>>({});
-  const complete = card.questions.every((q) => picked[q.id] && (picked[q.id] !== "other" || other[q.id]?.trim()));
-  const submit = () =>
-    onAnswers?.(
-      card,
-      card.questions.map((q) =>
+  const [step, setStep] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
+  const questionPrompt = useRef<HTMLParagraphElement>(null);
+  const focusPrompt = useRef(false);
+  const question = card.questions[step];
+  const last = step >= card.questions.length - 1;
+  const answered = (q: Question) =>
+    Boolean(picked[q.id] && (picked[q.id] !== "other" || other[q.id]?.trim()));
+  const ready = last ? card.questions.every(answered) : question && answered(question);
+  useEffect(() => {
+    if (focusPrompt.current) {
+      focusPrompt.current = false;
+      questionPrompt.current?.focus();
+    }
+  }, [step]);
+
+  const goTo = (next: number) => {
+    focusPrompt.current = true;
+    setStep(next);
+  };
+  const advance = async () => {
+    if (!ready || inFlight.current) return;
+    if (!last) {
+      goTo(step + 1);
+      return;
+    }
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      const answers = card.questions.map((q) =>
         picked[q.id] === "other"
           ? { question_id: q.id, other_text: other[q.id] }
           : { question_id: q.id, option_id: picked[q.id] },
-      ),
-    );
+      );
+      await onAnswers?.(card, answers);
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
+  };
   const side = card.options.filter((o) => o.action !== "answer");
 
   return (
     <div className="mt-3">
+      {live && question ? (
+        <p className="mb-2 text-[0.8rem] font-medium text-hold-700" aria-live="polite">
+          第 {step + 1} 題，共 {card.questions.length} 題
+        </p>
+      ) : null}
       <ol className="space-y-4">
-        {card.questions.map((q, qi) => (
+        {card.questions.map((q, qi) => live && qi !== step ? null : (
           <li key={q.id}>
-            <p className="text-[0.95rem] font-medium leading-snug">
-              <span className="mr-1.5 text-hold-700">{qi + 1}.</span>
+            <p
+              className="text-[0.95rem] font-medium leading-snug"
+              ref={live ? questionPrompt : undefined}
+              tabIndex={live ? -1 : undefined}
+            >
+              {!live ? <span className="mr-1.5 text-hold-700">{qi + 1}.</span> : null}
               {q.text}
             </p>
             <div className="mt-2 grid gap-1.5" role="radiogroup" aria-label={q.text}>
@@ -263,7 +303,7 @@ function Questionnaire({
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    disabled={!live}
+                    disabled={!live || submitting}
                     onClick={() => setPicked((p) => ({ ...p, [q.id]: o.id }))}
                     className={`flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-[0.92rem] transition-colors ${
                       on ? "border-brand-500 bg-brand-50 text-brand-900" : "border-line bg-surface hover:border-brand-100"
@@ -282,6 +322,7 @@ function Questionnaire({
                 <input
                   className="min-h-11 rounded-xl border border-line bg-surface px-3 text-[0.92rem] outline-none focus:border-brand-500"
                   placeholder="請簡單說明"
+                  disabled={!live || submitting}
                   value={other[q.id] ?? ""}
                   onChange={(e) => setOther((s) => ({ ...s, [q.id]: e.target.value }))}
                 />
@@ -291,12 +332,19 @@ function Questionnaire({
         ))}
       </ol>
       <div className="mt-4 grid gap-2">
-        <Button kind="primary" disabled={!live || !complete} onClick={submit}>
-          送出回答
-        </Button>
+        <div className={`grid gap-2 ${live && step > 0 ? "grid-cols-[auto_1fr]" : ""}`}>
+          {live && step > 0 ? (
+            <Button kind="quiet" disabled={submitting} onClick={() => goTo(step - 1)}>
+              上一題
+            </Button>
+          ) : null}
+          <Button kind="primary" disabled={!live || !ready || submitting} onClick={advance}>
+            {!live || last ? "送出回答" : "下一題"}
+          </Button>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           {side.map((o) => (
-            <Button key={o.id} kind={o.action === "escalate" ? "secondary" : "quiet"} disabled={!live} onClick={() => onOption?.(card, o)}>
+            <Button key={o.id} kind={o.action === "escalate" ? "secondary" : "quiet"} disabled={!live || submitting} onClick={() => onOption?.(card, o)}>
               {o.action === "escalate" ? <IconHeadset size={16} /> : null}
               {o.label}
             </Button>

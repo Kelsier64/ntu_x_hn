@@ -132,6 +132,7 @@ export interface Case {
   status: "open" | "released" | "kept" | "reported";
   headline: string;
   proposal?: Proposal | null;
+  proposal_version: string | null;
   score: number;
   scam_type?: ScamType | null;
   reasons: ReasonItem[];

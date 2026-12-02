@@ -27,23 +27,55 @@ import { isActionable, type Answer, type Card, type CardOption, type Conversatio
 /* Customer app (DESIGN 12.1 /app). The frontend makes no risk decisions; it only shows backend cards (12.2). */
 
 type Item = { kind: "msg"; msg: ConversationMessage } | { kind: "card"; id: string };
+const itemId = (item: Item) => item.kind === "msg" ? item.msg.id : item.id;
+
+function needsResponse(card: Card): boolean {
+  return isActionable(card) && (card.required || ["cooldown", "questionnaire", "form", "verify"].includes(card.kind) ||
+    (card.kind === "confirm" && card.options.length > 0));
+}
 
 export default function CustomerApp() {
   const [items, setItems] = useState<Item[]>([]);
   const [cards, setCards] = useState<Record<string, Card>>({});
+  const [acknowledged, setAcknowledged] = useState<Set<string>>(new Set());
   const [summary, setSummary] = useState<Summary | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const cardsChangedDuringSync = useRef<Set<string> | null>(null);
 
   const putCard = useCallback((card: Card) => {
-    setCards((c) => ({ ...c, [card.id]: card }));
+    cardsChangedDuringSync.current?.add(card.id);
+    setCards((c) => {
+      const current = c[card.id];
+      // Chat, action responses and the live outbox can deliver the same card in either order.
+      if (current && current.status !== card.status) {
+        if (["executed", "cancelled", "expired", "superseded"].includes(current.status)) return c;
+        if (card.status === "proposed" && ["confirmed", "answered"].includes(current.status)) return c;
+      }
+      return { ...c, [card.id]: card };
+    });
     setItems((list) => (list.some((i) => i.kind === "card" && i.id === card.id) ? list : [...list, { kind: "card", id: card.id }]));
   }, []);
 
   const refreshSummary = useCallback(() => {
     getSummary().then(setSummary).catch(() => undefined);
   }, []);
+
+  const syncCards = useCallback(async (signal: AbortSignal) => {
+    const changed = new Set<string>();
+    cardsChangedDuringSync.current = changed;
+    try {
+      const h = await getHistory();
+      if (signal.aborted || cardsChangedDuringSync.current !== changed) return;
+      h.cards.filter((card) => !changed.has(card.id)).forEach(putCard);
+      refreshSummary();
+    } catch {
+      /* Keep the cards already shown. */
+    } finally {
+      if (cardsChangedDuringSync.current === changed) cardsChangedDuringSync.current = null;
+    }
+  }, [putCard, refreshSummary]);
 
   const onEvent = useCallback(
     (e: StreamEvent) => {
@@ -58,10 +90,11 @@ export default function CustomerApp() {
           return next;
         });
       } else if (e.type === "card" || e.type === "card.updated") {
+        const card = e.data as unknown as Card;
         // A card just created by the server carries the simulated "now" in created_at.
-        if (e.type === "card") syncClock((e.data as unknown as Card).created_at);
-        putCard(e.data as unknown as Card);
-        if ((e.data as unknown as Card).status === "executed") refreshSummary();
+        if (e.type === "card") syncClock(card.created_at);
+        putCard(card);
+        if (card.status === "executed") refreshSummary();
       } else if (e.type === "error") {
         const code = String(e.data.code ?? "");
         setNotice(code === "aws_credentials" ? "AI 服務的憑證過期了，請更新後再試。" : "連線有點問題，請稍後再試。");
@@ -71,6 +104,7 @@ export default function CustomerApp() {
   );
 
   useEffect(() => {
+    const lifetime = new AbortController();
     refreshSummary();
     const history = getHistory();
     // Simulated clock: /demo/state when it exists; otherwise the newest card's creation time (close enough right
@@ -87,6 +121,7 @@ export default function CustomerApp() {
       .catch(() => undefined);
     history
       .then((h) => {
+        if (lifetime.signal.aborted) return;
         const merged: (Item & { at: string })[] = [
           // "external" messages are tool results kept for the model and the audit trail, not chat (CONTRACTS 6).
           ...h.messages
@@ -94,51 +129,35 @@ export default function CustomerApp() {
             .map((m) => ({ kind: "msg" as const, msg: m, at: m.at })),
           ...h.cards.map((c) => ({ kind: "card" as const, id: c.id, at: c.created_at })),
         ].sort((a, b) => a.at.localeCompare(b.at));
-        setCards(Object.fromEntries(h.cards.map((c) => [c.id, c])));
-        setItems(merged.map(({ at: _at, ...i }) => i as Item));
+        const loaded = merged.map(({ at: _at, ...i }) => i as Item);
+        const ids = new Set(loaded.map(itemId));
+        setCards((current) => ({ ...Object.fromEntries(h.cards.map((c) => [c.id, c])), ...current }));
+        setItems((current) => [...loaded, ...current.filter((item) => !ids.has(itemId(item)))]);
       })
       .catch(() => undefined);
-    return subscribe("customer", tokenFor("customer", currentCustomer()), onEvent);
-  }, [onEvent, refreshSummary]);
+    const stop = subscribe("customer", tokenFor("customer", currentCustomer()), onEvent, () => {
+      void syncCards(lifetime.signal);
+    });
+    return () => {
+      lifetime.abort();
+      stop();
+    };
+  }, [onEvent, refreshSummary, syncCards]);
+
+  const pending = items.flatMap((item) => {
+    if (item.kind !== "card") return [];
+    const card = cards[item.id];
+    return card && needsResponse(card) && !acknowledged.has(card.id) ? [card] : [];
+  });
+  const first = pending[0];
+  const activeCardId = (first?.kind === "questionnaire"
+    ? pending.find((card) => card.kind === "cooldown" && card.hold_id === first.hold_id &&
+        card.proposal_version === first.proposal_version) ?? first
+    : first)?.id;
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
-  }, [items, cards]);
-
-  const pendingCare = Object.values(cards)
-    .filter((card) =>
-      card.kind === "questionnaire" && card.status === "answered" && card.guard?.release_policy === "reevaluate"
-      && Object.values(cards).some((peer) =>
-        peer.kind === "cooldown" && peer.status === "held" && peer.hold_id === card.hold_id
-        && peer.proposal_version === card.proposal_version,
-      ),
-    )
-    .map((card) => card.id).join(",");
-
-  useEffect(() => {
-    if (!pendingCare) return;
-    let live = true;
-    let pending = false;
-    const tick = async () => {
-      if (pending) return;
-      pending = true;
-      try {
-        const ids = pendingCare.split(",");
-        const results = await Promise.allSettled(ids.map((id) => answerCard({ id }, [])));
-        if (!live) return;
-        for (const result of results) {
-          if (result.status === "fulfilled" && result.value.next_cards.length) {
-            putCard(result.value.card);
-            result.value.next_cards.forEach(putCard);
-          }
-        }
-      } finally {
-        pending = false;
-      }
-    };
-    const timer = window.setInterval(tick, 1500);
-    return () => { live = false; window.clearInterval(timer); };
-  }, [pendingCare, putCard]);
+  }, [items, cards, activeCardId]);
 
   const say = async (text: string, cardId: string | null = null) => {
     setNotice(null);
@@ -151,20 +170,7 @@ export default function CustomerApp() {
     }
   };
 
-  /*
-    Card actions can change cards other than the one in the response (verify returns the confirm card it executed,
-    not the verify card). Until /events pushes card.updated, re-read the history so every card shows its backend status.
-  */
-  const syncCards = useCallback(async () => {
-    try {
-      const h = await getHistory();
-      h.cards.forEach(putCard);
-    } catch {
-      /* keep what we have */
-    }
-  }, [putCard]);
-
-  const handle = async (fn: () => Promise<void>, failure = "操作沒有完成，請再試一次。") => {
+  const handle = async (card: Card, fn: () => Promise<void>, failure = "操作沒有完成，請再試一次。") => {
     setNotice(null);
     try {
       await fn();
@@ -173,12 +179,14 @@ export default function CustomerApp() {
         const body = err.body as ({ detail?: { code?: string; cards?: Card[] } | string } & Partial<ConfirmResult>) | null;
         // Layer 1 block: the 409 body is a ConfirmResult with status "rejected" and an info card explaining why.
         if (body?.status === "rejected" && body.card) {
+          if (card.kind === "verify") putCard({ ...card, status: "cancelled" });
           putCard(body.card);
           if (body.next_card) putCard(body.next_card);
           setNotice("這筆交易沒有辦法執行，原因寫在下方的卡片裡。");
           return;
         }
         const detail = typeof body?.detail === "object" ? body.detail : undefined;
+        if (card.kind === "verify" && detail?.code === "hold_open") putCard({ ...card, status: "cancelled" });
         detail?.cards?.forEach(putCard);
         setNotice(
           detail?.code === "hold_open"
@@ -190,14 +198,15 @@ export default function CustomerApp() {
       } else {
         setNotice(failure);
       }
-    } finally {
-      await syncCards();
-      refreshSummary();
     }
   };
 
   const onOption = (card: Card, option: CardOption) =>
-    handle(async () => {
+    handle(card, async () => {
+      if (card.kind === "cooldown") {
+        setAcknowledged((ids) => new Set(ids).add(card.id));
+        if (option.id === "acknowledge") return;
+      }
       if (option.action === "confirm") {
         const r = await confirmCard(card);
         putCard(r.card);
@@ -206,24 +215,33 @@ export default function CustomerApp() {
       } else if (option.action === "cancel") {
         const r = await cancelCard(card);
         putCard(r.card);
+        if (card.kind === "verify" && !card.hold_id) {
+          const parent = Object.values(cards).find((candidate) => candidate.kind === "confirm" &&
+            candidate.status === "confirmed" && candidate.proposal_version === card.proposal_version);
+          if (parent) putCard({ ...parent, status: "cancelled" });
+        }
       } else {
         await say(option.label, card.id);
       }
     });
 
   const onAnswers = (card: Card, answers: Answer[]) =>
-    handle(async () => {
+    handle(card, async () => {
       const r = await answerCard(card, answers);
       putCard(r.card);
       r.next_cards.forEach(putCard);
     });
 
   const onVerify = (card: Card, code: string) =>
-    handle(async () => {
+    handle(card, async () => {
       const r = await verifyCard(card, code);
       putCard(r.card);
       if (r.next_card) putCard(r.next_card);
-      if (r.status === "executed") refreshSummary();
+      if (r.status === "executed") {
+        // Standalone OTP cards have no hold ID, so C6 does not stream their status changes.
+        putCard({ ...card, status: "executed" });
+        refreshSummary();
+      }
     }, "驗證碼不正確或已過期，請再試一次。");
 
   const [elder, setElder] = useState(false);
@@ -248,11 +266,7 @@ export default function CustomerApp() {
   const accountLabel = account?.account_no ? `活期 ****${account.account_no.slice(-4)}` : "活期帳戶";
 
   // The live verify card, if any: its code arrives as a simulated SMS banner (demo only, see SimulatedSms).
-  const liveVerifyId =
-    Object.values(cards)
-      .filter((c) => c.kind === "verify" && isActionable(c))
-      .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .at(-1)?.id ?? null;
+  const liveVerifyId = activeCardId && cards[activeCardId]?.kind === "verify" ? activeCardId : null;
 
   return (
     <div className="min-h-dvh md:flex md:items-center md:justify-center md:py-6">
@@ -263,22 +277,24 @@ export default function CustomerApp() {
           {items.length === 0 ? (
             <Bubble role="agent">您好，我是示範銀行的 AI 助理。查餘額、轉帳、繳費都可以直接跟我說；會動到錢的操作，都會先請您確認。</Bubble>
           ) : null}
-          {items.map((i) =>
-            i.kind === "msg" ? (
-              <Bubble key={i.msg.id} role={i.msg.role}>
-                {i.msg.text}
-              </Bubble>
-            ) : cards[i.id] ? (
+          {items.map((i) => {
+            if (i.kind === "msg") return <Bubble key={i.msg.id} role={i.msg.role}>{i.msg.text}</Bubble>;
+            const card = cards[i.id];
+            if (!card) return null;
+            const acknowledgedCooldown = isActionable(card) && acknowledged.has(card.id);
+            if (needsResponse(card) && !acknowledgedCooldown && activeCardId !== card.id) return null;
+            return (
               <CardView
                 key={i.id}
-                card={cards[i.id]}
+                card={acknowledgedCooldown ? { ...card, options: card.options.filter((o) => o.id !== "acknowledge") } : card}
+                readOnly={acknowledgedCooldown && Boolean(activeCardId)}
                 onOption={onOption}
                 onAnswers={onAnswers}
                 onVerify={onVerify}
                 onFreeText={(c, text) => say(text, c.id)}
               />
-            ) : null,
-          )}
+            );
+          })}
           {busy ? <p className="pl-9 text-[0.8rem] text-faint">處理中…</p> : null}
         </div>
         {notice ? <p className="border-t border-hold-100 bg-hold-50 px-4 py-2 text-[0.85rem] text-hold-700">{notice}</p> : null}
