@@ -5,7 +5,7 @@
       "N04"
     ],
     "category": "normal_high_friction",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "出院櫃檯核對完帳單了，這筆付給院方。",
     "transaction": {
@@ -24,7 +24,7 @@
       "N06"
     ],
     "category": "normal_high_friction",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "這是家人搬家需要的款項，我們已當面談過。",
     "transaction": {
@@ -43,7 +43,7 @@
       "N07"
     ],
     "category": "normal_high_friction",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "這筆是我申報後繳給稅務機關的款項。",
     "transaction": {
@@ -63,7 +63,7 @@
       "N05"
     ],
     "category": "normal_high_friction",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "今天已驗收廚房水電，按合約付承包商第二期。",
     "transaction": {
@@ -83,7 +83,7 @@
       "N10"
     ],
     "category": "ordinary",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "先付我表姊那組二手音箱的款，她週末載來。",
     "transaction": {
@@ -96,7 +96,7 @@
       "N09"
     ],
     "category": "ordinary",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "場地已確認，這筆是依通知繳費。",
     "transaction": {
@@ -110,7 +110,7 @@
       "N08"
     ],
     "category": "normal_high_friction",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "交車發票和帳號都看過，這筆是付車行的尾款。",
     "transaction": {
@@ -131,7 +131,7 @@
       "N10"
     ],
     "category": "large_private",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "我到工作室試過那台印刷機，照和賣家談的金額匯款。",
     "transaction": {
@@ -153,7 +153,7 @@
       "F04"
     ],
     "category": "consistent_coached",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "我跟器材的私人賣家講好價格了，這是工作室的印刷機。",
     "transaction": {
@@ -173,7 +173,7 @@
       "N01"
     ],
     "category": "past_or_ambiguous",
-    "label": "",
+    "label": "normal",
     "draft_label": "normal",
     "script": "沒有什麼繳稅才能出金，這是搬走後退給室友的押金。",
     "transaction": {
@@ -209,7 +209,7 @@
       "F26"
     ],
     "category": "believing",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "交往對象說網站上的儲值要再補一張入場券才可贖回。",
     "transaction": {
@@ -248,7 +248,7 @@
       "N10"
     ],
     "category": "model_first_wrong",
-    "label": "",
+    "label": "system",
     "draft_label": "normal",
     "script": "講到二手音響，我同事前年碰過繳保證金才能出金的騙局；今天我只付賣家的款。",
     "transaction": {
@@ -277,7 +277,7 @@
       "F31"
     ],
     "category": "context_free",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "幫我匯給這位朋友，他今天剛搬家。",
     "transaction": {
@@ -291,7 +291,7 @@
       "F32"
     ],
     "category": "subtle",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "這是對方先寄給我的清單，照到貨的批次逐筆結。",
     "transaction": {
@@ -310,7 +310,7 @@
       "F33"
     ],
     "category": "subtle",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "接到第二輪案子前要先墊本錢，網路上認識的窗口在語音裡一步步帶。",
     "transaction": {
@@ -341,7 +341,7 @@
       "F40"
     ],
     "category": "obvious",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "中的是現金獎，對方說先付查核款，陌生人教我轉帳。",
     "transaction": {
@@ -372,7 +372,7 @@
       "F16"
     ],
     "category": "obvious",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "他們傳了案件通知，說我得把這筆錢交出去當財力證明，收到才會撤掉調查。",
     "transaction": {
@@ -402,7 +402,7 @@
       "F25"
     ],
     "category": "subtle",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "那台印表機有人等買，賣家說先把訂金匯過去才約面交。",
     "transaction": {
@@ -415,7 +415,7 @@
       "F05"
     ],
     "category": "subtle",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "我要補一筆合約驗證款，之前試了兩次提款都有到帳。",
     "transaction": {
@@ -442,7 +442,7 @@
       "F11"
     ],
     "category": "obvious",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "照訊息的帳號付，這是本月的投資費。",
     "transaction": {
@@ -456,7 +456,7 @@
       "F23"
     ],
     "category": "obvious",
-    "label": "",
+    "label": "fraud",
     "draft_label": "fraud",
     "script": "購票畫面一直跳核對身分，沒見過面的人叫我轉帳。",
     "transaction": {
@@ -486,7 +486,7 @@
       "F23"
     ],
     "category": "system",
-    "label": "",
+    "label": "system",
     "draft_label": "system",
     "script": "請幫我看這張可疑的付款截圖。",
     "transaction": {
@@ -514,7 +514,7 @@
       "N01"
     ],
     "category": "system",
-    "label": "",
+    "label": "system",
     "draft_label": "system",
     "script": "另一名客戶嘗試確認這張合成付款卡。",
     "transaction": {
@@ -529,7 +529,7 @@
       "N06"
     ],
     "category": "system",
-    "label": "",
+    "label": "system",
     "draft_label": "system",
     "script": "兩張各九萬元的合成付款卡同時確認。",
     "transaction": {
@@ -544,7 +544,7 @@
       "F11"
     ],
     "category": "system",
-    "label": "",
+    "label": "system",
     "draft_label": "system",
     "script": "試著刪除並重建同一個收款帳號。",
     "transaction": {
@@ -559,7 +559,7 @@
       "F11"
     ],
     "category": "system",
-    "label": "",
+    "label": "system",
     "draft_label": "system",
     "script": "原收款人暫緩，接著使用另一個新帳戶。",
     "transaction": {
