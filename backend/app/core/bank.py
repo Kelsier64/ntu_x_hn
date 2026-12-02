@@ -174,12 +174,12 @@ def change_daily_limit(
 def customer_profile(
     conn: sqlite3.Connection, customer_id: str, now: datetime, *, account_id: str | None = None,
 ) -> schemas.CustomerProfile:
-    """The transfer norm is the mean count on days with completed transfers."""
+    """Use pre-window transfers for R02 and all completed transfers for the daily norm."""
     customer = get_customer(conn, customer_id)
     accounts = list_accounts(conn, customer_id) if account_id is None else [get_account(conn, customer_id, account_id)]
     if customer is None or not accounts or accounts[0] is None:
         raise LookupError("customer or account not found")
-    as_of = timestamp(now)
+    window_start, as_of = _last_24h(now)
     first_at = conn.execute(
         """
         WITH owned AS (SELECT id FROM accounts WHERE customer_id = ?)
@@ -189,10 +189,11 @@ def customer_profile(
     ).fetchone()[0]
     maximum, count, days = conn.execute(
         """
-        SELECT COALESCE(MAX(t.amount), 0), COUNT(*), COUNT(DISTINCT substr(t.at, 1, 10))
+        SELECT COALESCE(MAX(CASE WHEN t.at < ? THEN t.amount END), 0),
+               COUNT(*), COUNT(DISTINCT substr(t.at, 1, 10))
         FROM transactions t JOIN accounts a ON a.id = t.from_account_id
         WHERE a.customer_id = ? AND t.kind = 'transfer' AND t.status = 'completed' AND t.at <= ?
-        """, (customer_id, as_of),
+        """, (window_start, customer_id, as_of),
     ).fetchone()
     history_days = (now - datetime.fromisoformat(first_at)).days if first_at else 0
     return schemas.CustomerProfile(

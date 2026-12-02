@@ -7,7 +7,7 @@ import json
 from typing import Literal
 
 from app.schemas import (
-    ConversationMessage, Decision, Event, Evidence, GuardContext, GuardDecision,
+    ConversationMessage, CustomerProfile, Decision, Event, Evidence, GuardContext, GuardDecision,
     Hold, HoldRelease, PayeeFacts, Proposal, ReasonItem, TransferProposal,
 )
 
@@ -211,6 +211,14 @@ def _night(at: datetime) -> bool:
     return WINDOWS["night_start_hour"] <= hour < WINDOWS["night_end_hour"]
 
 
+def r02_amount_limit(customer: CustomerProfile) -> int:
+    baseline = (
+        LIMITS["short_history_baseline"] if customer.history_days < WINDOWS["history_days"]
+        else customer.max_single_transfer
+    )
+    return baseline * LIMITS["amount_multiplier"]
+
+
 def _bank_signals(
     proposal: TransferProposal, ctx: GuardContext, payee: PayeeFacts, as_of: datetime,
     events: list[Event], release: ReleaseScope,
@@ -218,10 +226,6 @@ def _bank_signals(
     hits = set()
     if _recent(payee.added_at, as_of, NEW_PAYEE_WINDOW) and release.after(payee.added_at):
         hits.add("R01")
-    baseline = (
-        LIMITS["short_history_baseline"] if ctx.customer.history_days < WINDOWS["history_days"]
-        else ctx.customer.max_single_transfer
-    )
     amount = proposal.amount + ctx.transfers_to_payee_24h
     count = ctx.transfers_count_24h + 1
     amount_is_new = count_is_new = True
@@ -232,7 +236,7 @@ def _bank_signals(
         amount = proposal.amount + sum(amounts)
         count = len(transfers) + 1
         amount_is_new, count_is_new = bool(amounts), bool(transfers)
-    if amount_is_new and amount > baseline * LIMITS["amount_multiplier"]:
+    if amount_is_new and amount > r02_amount_limit(ctx.customer):
         hits.add("R02")
     if _journey_hit(payee, as_of, events, release):
         hits.add("R03")

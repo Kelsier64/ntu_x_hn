@@ -20,10 +20,9 @@ from app.cards.router import router as cards_router
 from app.cases.router import router as cases_router
 from app.core import bank, clock, db, seed
 from app.demo.router import router as demo_router
-from app.guard.evaluate import _scoring_band
+from app.guard.evaluate import _scoring_band, r02_amount_limit
 from app.guard.questions import ALL_QUESTIONS
 from app.guard.semantic import has_strong_keyword
-from app.guard.settings import LIMITS, WINDOWS
 from app.verify.router import router as verify_router
 
 CUSTOMER = seed.ELDER_CUSTOMER_ID
@@ -85,10 +84,8 @@ def evaluator(version, policy):
         if version == 1:
             # With a teller grant the guard recomputes R02 from post-grant events.
             # Re-evaluate its single-payment counterpart using the same customer baseline.
-            baseline = (LIMITS["short_history_baseline"] if ctx.customer.history_days < WINDOWS["history_days"]
-                        else ctx.customer.max_single_transfer)
             excluded = {"R03"}
-            if ctx.release is not None and proposal.amount <= baseline * LIMITS["amount_multiplier"]:
+            if ctx.release is not None and proposal.amount <= r02_amount_limit(ctx.customer):
                 excluded.add("R02")
             reasons = [reason for reason in reasons if reason.code not in excluded]
         score = sum(reason.points for reason in reasons)

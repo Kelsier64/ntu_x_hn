@@ -1,7 +1,10 @@
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from app.cards.context import build_context
+from app.core import bank, clock, db, seed
 from app.guard import evaluate, find_merge_hold, proposal_version, select_questions
 from app.schemas import (
     AddPayeeProposal, Answer, ConversationMessage, CustomerProfile, Event, Evidence,
@@ -85,6 +88,28 @@ def test_guard_r02_uses_single_or_rolling_sum_and_short_history_baseline(history
     assert points(evaluate(proposal, context(
         customer={"history_days": history_days}, transfers_to_payee_24h=already_sent,
     )), "R02") == expected
+
+
+def test_guard_r02_excludes_the_rolling_window_from_the_historical_maximum():
+    customer, account, payee = seed.ELDER_CUSTOMER_ID, seed.ELDER_ACCOUNT_ID, seed.LANDLORD_PAYEE_ID
+    proposal = TransferProposal(from_account_id=account, payee_id=payee, amount=90_000)
+    with closing(db.connect()) as conn:
+        seed.reset(conn)
+        now = clock.DEMO_START
+        bank.change_daily_limit(conn, customer, account, 300_000, now - timedelta(days=2))
+        assert points(evaluate(proposal, build_context(conn, customer, proposal, "propose", now=now)), "R02") == 0
+
+        bank.transfer(conn, customer, account, payee, proposal.amount, now)
+        for elapsed in (timedelta(hours=1), timedelta(hours=24)):
+            second = build_context(conn, customer, proposal, "propose", now=now + elapsed)
+            assert (second.customer.max_single_transfer, second.transfers_to_payee_24h) == (50_000, 90_000)
+            assert points(evaluate(proposal, second), "R02") == 20
+        after_boundary = build_context(
+            conn, customer, proposal, "propose", now=now + timedelta(days=1, seconds=1),
+        )
+
+    assert (after_boundary.customer.max_single_transfer, after_boundary.transfers_to_payee_24h) == (90_000, 0)
+    assert points(evaluate(proposal, after_boundary), "R02") == 0
 
 
 def test_guard_r03_counts_add_and_transfer_to_the_same_payee_once():
