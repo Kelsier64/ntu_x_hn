@@ -1,4 +1,5 @@
 from contextlib import closing
+from functools import partial
 import json
 from typing import Annotated
 
@@ -59,17 +60,16 @@ class ConfirmBody(s.ConfirmRequest):
 @router.post("/actions/{card_id}/confirm", response_model=s.ConfirmResult, openapi_extra={
     "requestBody": {"required": True, "content": {"application/json": {"schema": ConfirmBody.model_json_schema()}}},
 })
-async def confirm(card_id: str, request: Request, customer_id: Customer):
+async def confirm(
+    card_id: str, request: Request, customer_id: Customer,
+    runtime: Annotated[ModelProvider, Depends(get_runtime)],
+):
     try:
         body = ConfirmBody.model_validate(await request.json())
     except ValueError:
         raise HTTPException(422, "請提供交易版本與重送識別碼") from None
-    return await run_in_threadpool(_confirm, card_id, body, customer_id)
-
-
-def _confirm(card_id: str, body: ConfirmBody, customer_id: str):
-    with storage.write() as conn:
-        return actions.confirm(conn, customer_id, card_id, body)
+    operation = partial(actions.confirm, customer_id=customer_id, card_id=card_id, request=body)
+    return await run_in_threadpool(actions.with_release_evidence, operation, mode=request.app.state.ai_mode, runtime=runtime)
 
 
 @router.post("/actions/{card_id}/cancel")

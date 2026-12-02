@@ -240,7 +240,11 @@ def test_cards_teller_release_is_version_scoped_and_consumed_on_execution(client
     assert propose(CUSTOMER, rent(), "agent").kind == "cooldown"
 
 
-def test_cards_teller_release_is_reserved_at_confirm_for_one_otp_posting(client):
+@pytest.mark.parametrize("disclosure", [
+    pytest.param(None, id="posts-once"),
+    pytest.param("對方要求繳保證金才能出金", id="disclosure-before-otp"),
+])
+def test_cards_teller_release_is_reserved_at_confirm_for_one_otp_posting(client, disclosure):
     payee_id = add_payee(client, seed.SCAM_ACCOUNT_NO)
     with closing(db.connect()) as conn:
         now = clock.advance(conn, 24 * 60 + 1)
@@ -261,9 +265,16 @@ def test_cards_teller_release_is_reserved_at_confirm_for_one_otp_posting(client)
         assert bank.get_hold(conn, held.hold_id).release.used
     assert balance() == before
     code = client.get(f"/demo/otp/{verified['id']}", headers=DEMO).json()["code"]
-    assert client.post(f"/verify/{verified['id']}", headers=AUTH, json={"code": code}).json()["status"] == "executed"
+    if disclosure:
+        assert chat_cards(client, disclosure) == []
+    result = client.post(f"/verify/{verified['id']}", headers=AUTH, json={"code": code})
+    if disclosure:
+        assert result.status_code == 409 and result.json()["detail"]["code"] == "hold_open"
+        assert balance() == before
+    else:
+        assert result.json()["status"] == "executed"
+        assert balance() == before - 180_000
     assert client.post(f"/verify/{verified['id']}", headers=AUTH, json={"code": code}).status_code == 409
-    assert balance() == before - 180_000
 
 
 def test_cards_new_watchlist_evidence_after_release_creates_another_hold(client):

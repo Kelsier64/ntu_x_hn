@@ -134,6 +134,51 @@ def test_cases_release_is_single_use_within_24_hours_and_binds_proposal(client):
     assert get_hold(changed).status == "open"
 
 
+def test_cases_edit_round_trip_cannot_reuse_teller_release(client):
+    cooldown, case = scam_case(client)
+    assert release(client, case).status_code == 200
+    draft = released_draft(client, cooldown)
+    before = balance()
+
+    edited, next_cards = submit(client, draft, free_text="改成 49 萬")
+    changed = next(card for card in next_cards if card.kind == "cooldown")
+    assert edited.status == "superseded" and changed.proposal.amount == 490_000
+    _, next_cards = submit(client, changed, free_text="改成 50 萬")
+    restored = next(card for card in next_cards if card.kind in {"cooldown", "confirm"})
+    assert restored.proposal_version == draft.proposal_version
+
+    assert confirm(client, restored).status_code == 409
+    assert restored.kind == "cooldown" and restored.hold_id == cooldown.hold_id
+    assert confirm(client, draft).status_code == 409
+    assert balance() == before
+
+
+@pytest.mark.parametrize(("disclosure", "linked"), [
+    pytest.param("對方要求繳保證金才能出金", False, id="keyword-in-chat"),
+    pytest.param("要領回我的錢，得先交一筆押金", True, id="semantic-in-card-chat"),
+])
+def test_cases_chat_disclosure_reholds_released_card_without_replacement(client, disclosure, linked):
+    cooldown, case = scam_case(client)
+    assert release(client, case).status_code == 200
+    draft = released_draft(client, cooldown)
+    before = balance()
+
+    body = {"text": disclosure, "card_id": draft.id} if linked else {"text": disclosure}
+    reply = client.post("/chat", headers=AUTH, json=body)
+    assert reply.status_code == 200 and "event: card" not in reply.text
+    assert released_draft(client, cooldown).id == draft.id
+
+    response = confirm(client, draft)
+    assert response.status_code == 409, response.text
+    detail = response.json()["detail"]
+    assert detail["code"] == "hold_open"
+    held = s.Card.model_validate(detail["cards"][0])
+    assert held.kind == "cooldown" and held.hold_id != cooldown.hold_id
+    assert held.guard.release_policy == "teller_only"
+    assert any(reason.code == "R07:high" and reason.quote == disclosure for reason in held.guard.reasons)
+    assert not get_hold(cooldown).release.used and balance() == before
+
+
 def test_cases_expired_release_cannot_authorize_transfer(client):
     cooldown, case = scam_case(client)
     assert release(client, case).status_code == 200

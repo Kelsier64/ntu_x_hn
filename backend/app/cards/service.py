@@ -208,6 +208,16 @@ def _supersede(conn, customer_id, version, actor, replaces_card_id, now):
     replacement = bank.get_card(conn, replaces_card_id, customer_id=customer_id) if replaces_card_id else None
     if replaces_card_id and (replacement is None or replacement.proposal is None):
         raise LookupError("replacement card not found")
+    if replacement and replacement.status in ("proposed", "confirmed"):
+        challenge = conn.execute(
+            "SELECT release_hold_id, release_at FROM card_otp WHERE parent_id = ? OR card_id = ?",
+            (replacement.id, replacement.id),
+        ).fetchone()
+        reservation = (challenge["release_hold_id"], challenge["release_at"]) if challenge and challenge["release_at"] else None
+        if hold := find_release(conn, customer_id, replacement.proposal_version, now, reservation=reservation):
+            # An explicit edit ends this authorization. Keep the hold and its review record.
+            hold.release.expires_at = now
+            bank.save_hold(conn, hold)
     otp_parents = {
         row["card_id"]: row["parent_id"]
         for row in conn.execute(
@@ -259,10 +269,10 @@ def propose(
         inputs = GuardInputs(semantic=semantic, message_ids=message_ids, semantic_status=semantic_status or (
             "sufficient" if semantic else "not_run"
         ))
-        ctx = build_context(conn, customer_id, proposal, "propose", now=now, inputs=inputs)
-        decision = evaluate(conn, proposal, ctx)
         version = proposal_version(customer_id, proposal)
         _supersede(conn, customer_id, version, actor, replaces_card_id, now)
+        ctx = build_context(conn, customer_id, proposal, "propose", now=now, inputs=inputs)
+        decision = evaluate(conn, proposal, ctx)
         card = confirm_card(conn, customer_id, proposal, now, version, decision)
         if decision.decision in ("cooldown", "reject"):
             card, _ = create_hold_cards(conn, card, ctx, inputs, actor=actor)

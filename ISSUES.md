@@ -19,6 +19,4 @@
 
 - **Pre-freeze review findings, not fixed (Codex read review, 2026-12-03).** None is on the DESIGN 10.2 demo path; each needs a targeted test before a fix.
   - R02 baseline: with a 50k historical maximum, a first 90k transfer raises the baseline to 90k, so a second 90k (180k in the window) misses R02. Exclude the rolling window from the baseline (`core/bank.py:190`, `guard/evaluate.py:221`).
-  - Teller grant reuse: editing a teller-released proposal A to B and back to A can reuse A's grant. Bind grants to an attempt or revoke on edit (`cards/context.py:30,102`, `cards/service.py:233`). Confirm-endpoint change: goes through a PR.
-  - New disclosure on a released card: a customer's new scam disclosure is missed when chat creates no replacement card. Refresh card-linked evidence before confirming (`cards/router.py:43`, `cards/actions.py:87`, `cards/context.py:48`).
   - Teller reasons drop validated unscored evidence (e.g. a past-scam quote), although DESIGN 5.7 says it is shown to the teller (`guard/semantic.py:63`, `guard/evaluate.py:391`, `cases/service.py:92`).
