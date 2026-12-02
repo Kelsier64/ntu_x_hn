@@ -50,7 +50,8 @@ The first row that fits wins.
 | Work | Goes to |
 |---|---|
 | Design discussion, the user's decisions, the contract, briefs and checks; edits cheaper to make than to brief | You, here (the main session stays lean: management only) |
-| Frontend work (visual design, pages, browser checks) | A Claude session in its own worktree (user's rule, 2026-12-02); follow-ups go to the existing frontend session |
+| Small frontend changes: data wiring, behaviour fixes, small UI tweaks inside the existing design | Codex (user, 2026-12-02); you check the result in the browser |
+| Frontend design work (visual design, new pages, layout) | A Claude session in its own worktree (user's rule, 2026-12-02); follow-ups go to the existing frontend session |
 | A result you need this turn: a broad search, a second look at a diff | A Claude subagent (Explore for searches) |
 | A settled, self-contained task from PLAN.md: backend module, tests, evaluation, data wiring of a page, web research, review | Codex (`codex` skill) |
 | The same, when the user asks for a Claude session | A Claude session |
