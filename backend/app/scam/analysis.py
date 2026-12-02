@@ -128,7 +128,10 @@ def analyze(
         item for item in raw.coached_phrases if evidence_source(sources.get(item.message_id))
         and quote_matches(item.quote, sources.get(item.message_id))
     ]
-    level, active, question = compute_semantic_level(raw.model_copy(update={"evidence": evidence}), messages)
+    # DESIGN §9 #3: the content itself is the subject; there may be no payment,
+    # so relation to a current payment does not gate scoring here.
+    scored = [item.model_copy(update={"relates_to_current_payment": "yes"}) for item in evidence]
+    level, active, question = compute_semantic_level(raw.model_copy(update={"evidence": scored}), messages)
     if (raw.evidence and not evidence) or (raw.coached_phrases and not (evidence or coached)):
         unavailable_reason = "no_valid_quotes"
     if unavailable_reason:

@@ -345,7 +345,7 @@ function Report({
       <ReadingNote runs={runs} split={split} />
 
       {/* ---------------------------------------------------------- controls */}
-      <div className="sticky top-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur md:-mx-8 md:px-8">
+      <div className="z-10 md:sticky md:top-0 -mx-4 mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-paper/95 px-4 py-2.5 backdrop-blur md:-mx-8 md:px-8">
         <Segmented
           label="資料組"
           value={split}

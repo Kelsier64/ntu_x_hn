@@ -120,6 +120,14 @@ def test_scam_screenshot_valid_unscored_evidence_is_low(client, transcription, u
     assert audit is None
 
 
+@pytest.mark.parametrize("relates", ["no", "unclear"])
+def test_scam_content_scores_without_a_current_payment(client, relates):
+    provider = FakeProvider(f"投資群組：{PROFIT}", _evidence(PROFIT, relates_to_current_payment=relates))
+    result = _screenshot(client, provider, 60)
+    assert result.level == "high" and result.active_features == ["pay_to_withdraw"]
+    assert result.evidence[0].relates_to_current_payment == relates and not result.suggested_question
+
+
 @pytest.mark.parametrize("evidence", [
     _evidence(PROFIT), _evidence("screenshot"), _evidence("一般帳單", speaker="customer"),
 ])
