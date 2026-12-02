@@ -94,7 +94,7 @@
 | `card.updated` | `Card` | 客戶（卡片變灰、狀態改變、冷靜期到期） |
 | `case.created` / `case.updated` | `Case` | 行員 |
 | `contact.notification` | `ContactNotification` | 信任聯絡人 |
-| `error` | `{ code, message }`；憑證失效為 `aws_credentials` | 客戶 |
+| `error` | `{ code, message }`；AWS 憑證失效為 `aws_credentials`，OpenAI key 缺少或無效為 `openai_credentials` | 客戶 |
 
 ## 5. 卡片顯示資料 `card.data`
 

@@ -109,7 +109,7 @@ demo 不模擬既有系統，R01–R03 以簡化版代替，簡報上要講清�
  │  MCP server（同一組工具，只能提案）                                │
  └───────┬───────────────────────────┬──────────────────────┘
          │                           │
-   Amazon Bedrock               資料（SQLite）
+   OpenAI（預設）／Bedrock      資料（SQLite）
    - LLM（對話、工具呼叫）        客戶、帳戶、交易、約定帳戶、
    - 多模態（截圖）               事件、卡片、暫緩、案件、稽核
    - Knowledge Base（詐騙手法）
@@ -121,14 +121,14 @@ demo 不模擬既有系統，R01–R03 以簡化版代替，簡報上要講清�
 
 | 用途 | 服務 | 備案 |
 |---|---|---|
-| LLM 對話、工具呼叫、多模態 | Bedrock Converse API（Claude 優先，其次 Nova） | — |
+| LLM 對話、工具呼叫、多模態 | OpenAI API（預設，`AI_MODE=openai`，模型由 `OPENAI_MODEL` 指定，預設 `gpt-6.2-sol`） | Bedrock Converse（`AI_MODE=bedrock`，Claude 優先）；`offline` 腳本化回應 |
 | 詐騙手法知識庫 | Bedrock Knowledge Bases | 少量人工核對、附來源的資料直接放 prompt |
 | 內容安全 | Bedrock Guardrails（可選） | — |
 | 語音（P2） | Transcribe（zh-TW 串流）＋ Polly | 瀏覽器 Web Speech API |
 | 部署 | App Runner 或單台 EC2 跑容器 | 本機跑、只用 Bedrock |
 | 資料 | SQLite（整場比賽都用它） | — |
 
-Agent 框架：直接用 Bedrock Converse API 自己寫工具迴圈。環境開放後先用最小範例驗證實際可用的模型、工具呼叫、串流與結構化輸出，再接前端。
+Agent 框架：自己寫工具迴圈，模型呼叫經同一層供應者介面，`openai`、`bedrock`、`offline` 三種模式行為一致（同一組工具、同一份語意判讀結構、同樣只能提案）。預設用 OpenAI（2026-12-02 使用者決定）：主辦方確認不限工具、不因未用 AWS 扣分，OpenAI key 不像 Workshop 憑證會過期。Bedrock 保留為可切換的備案，`offline` 仍是現場網路出問題時的 demo 備案。
 
 個資遮罩在應用層處理，不依賴 Guardrails：模型只看到 `payee_id`、收款人代稱與必要的交易特徵，完整帳號由後端對應；OTP、密碼走獨立驗證通道，不進模型、對話紀錄或一般日誌。
 

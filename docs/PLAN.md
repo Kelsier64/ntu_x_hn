@@ -98,6 +98,8 @@ Claude 操控 Codex，兩者一路做下去，**只在第 1.1 節列的時間點
 | C7 demo 控制 | Codex | 重設、切換 demo 客戶、冷靜期長度、時間加速的 API | 10.2 節四個場景可連續重跑 |
 | F3 行員與聯絡人 | Claude | `/teller`、`/contact`、`/demo` 分割畫面 | **里程碑 M2**：10.2 節主線完整演一遍 |
 
+| C10 OpenAI 模式 | Codex | `AI_MODE=openai`（預設）：對話工具迴圈與語意判讀改經供應者介面，OpenAI 與 Bedrock 兩種實作；`openai_credentials` 錯誤；OpenAI 連線檢查指令（DESIGN 4.1 節，2026-12-02 使用者決定） | 假 OpenAI client 的離線測試跑通「查餘額」「轉房租」與語意判讀；Bedrock 測試不退步 |
+
 ### 第 4 波（加分項）
 
 | 代號 | 執行 | 範圍 | 完成標準 |
