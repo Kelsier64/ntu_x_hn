@@ -82,6 +82,10 @@ def reset(conn: sqlite3.Connection, scenario: Scenario = "baseline") -> None:
         for table in _RESET_ORDER:
             conn.execute(f"DELETE FROM {table}")
         conn.execute("INSERT INTO demo_state (id, scenario) VALUES (1, ?)", (scenario,))
+        # Set the demo clock before seeding: SQL triggers stamp rows with wall time plus
+        # this offset, so seeding first would date rows after DEMO_START once the real
+        # clock passes it (the 12/4 demo runs after 14:00).
+        reset_clock(conn)
         conn.executemany(
             "INSERT INTO account_directory VALUES (?, ?, ?, ?)",
             ((BANK_CODE, *entry) for entry in _DIRECTORY),
@@ -96,7 +100,6 @@ def reset(conn: sqlite3.Connection, scenario: Scenario = "baseline") -> None:
         ))
         for index, (customer_id, name, account_id) in enumerate(_CUSTOMERS, start=1):
             _seed_customer(conn, rng, index, customer_id, name, account_id)
-        reset_clock(conn)
 
 
 def _seed_customer(

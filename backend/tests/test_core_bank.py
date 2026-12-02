@@ -230,3 +230,18 @@ def test_core_conversation_and_predeclaration_stay_customer_scoped(conn):
     assert bank.list_messages(conn, "demo-customer-2") == []
     assert bank.list_predeclarations(conn, ELDER) == [declaration]
     assert bank.list_predeclarations(conn, "demo-customer-2") == []
+
+
+def test_seed_stamps_watchlist_changes_at_demo_time_not_wall_time(monkeypatch, tmp_path):
+    # SQL triggers stamp rows with wall time plus the demo offset; the clock must be set
+    # before seeding, or a reset after 14:00 on 12/4 dates rows after the demo clock.
+    from app.cards import storage
+
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "bank" / "demo.sqlite3"))
+    with storage.write():
+        pass
+    with closing(db.connect()) as connection:
+        seed.reset(connection, "baseline")
+        stamps = [row[0] for row in connection.execute("SELECT updated_at FROM card_watchlist_changes")]
+    assert stamps
+    assert all(abs(stamp - DEMO_TIME.timestamp()) < 120 for stamp in stamps)
