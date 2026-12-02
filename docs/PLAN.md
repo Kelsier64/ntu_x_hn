@@ -98,6 +98,8 @@ Claude 操控 Codex，兩者一路做下去，**只在第 1.1 節列的時間點
 | C7 demo 控制 | Codex | 重設、切換 demo 客戶、冷靜期長度、時間加速的 API | 10.2 節四個場景可連續重跑 |
 | F3 行員與聯絡人 | Claude | `/teller`、`/contact`、`/demo` 分割畫面 | **里程碑 M2**：10.2 節主線完整演一遍 |
 
+| F5 逐張卡片與 C6 串接 | Codex（Claude 瀏覽器驗收） | `/app` 一次一張卡、一次一題（DESIGN 7.1）；`/teller` 放行帶 `proposal_version`、處理 409 `case_proposal_changed`；`/events` 取代輪詢；`/teller` 窄版上下排列 | /demo 跑完詐騙與二手車兩個場景；過期放行顯示提示 |
+| C11 離線捷徑 | Codex | 離線 Agent：「轉帳」「這是詐騙嗎？」「我好像被騙了」有腳本回覆；查餘額、看明細出資訊卡（DESIGN 6、7） | `/app` 五個捷徑都有對應回覆的離線測試 |
 | C10 OpenAI 模式 | Codex | `AI_MODE=openai`（預設）：對話工具迴圈與語意判讀改經供應者介面，OpenAI 與 Bedrock 兩種實作；`openai_credentials` 錯誤；OpenAI 連線檢查指令（DESIGN 4.1 節，2026-12-02 使用者決定） | 假 OpenAI client 的離線測試跑通「查餘額」「轉房租」與語意判讀；Bedrock 測試不退步 |
 
 ### 第 4 波（加分項）
@@ -105,7 +107,7 @@ Claude 操控 Codex，兩者一路做下去，**只在第 1.1 節列的時間點
 | 代號 | 執行 | 範圍 | 完成標準 |
 |---|---|---|---|
 | C8 評估 | Codex | `eval/`：測試集草稿（改寫自 165 與金管會公開案例，每筆附來源）、四版本比較（各跑兩種放行政策）、公平對照、LLM 配對案例、R16 放行說法一致受騙者的比率、結果分類、指標 JSON | 人工標籤到位後一鍵跑出結果；附樣本數與信賴區間 |
-| C9 截圖分析 | Codex | `backend/app/scam/`：多模態判讀（5.7 節格式） | 3 張範例截圖的測試 |
+| C9 截圖分析 | Codex | `backend/app/scam/`：多模態判讀（5.7 節格式）；`analyze_scam_content` 與 `search_scam_kb` 兩個 Agent 工具（DESIGN 6），詐騙手法知識庫為合成資料 | 3 張範例截圖的測試；知識庫檢索測試 |
 | F4 治理頁 | Codex 串資料、Claude 定版面 | `/governance`：四版本比較、規則貢獻、AI 指引對照 | 讀 C8 的指標 JSON 顯示 |
 
 ### 第 5 波：凍結（12/4 上午）
