@@ -157,11 +157,21 @@ export default function DemoPage() {
   return (
     <div className="flex h-dvh flex-col bg-ink">
       <header className="shrink-0 border-b border-black/30 bg-brand-900 px-4 py-2.5 text-white">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 text-[0.8rem] font-bold text-gold">示</span>
             <span className="font-semibold tracking-wide">demo 控制台</span>
             {mock ? <span className="rounded-full bg-white/10 px-2 py-0.5 text-[0.68rem] text-brand-100">示範資料</span> : null}
+            <a
+              href="/governance"
+              target="_blank"
+              rel="noreferrer"
+              title="評估與治理（新分頁）"
+              className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[0.75rem] text-brand-100 underline-offset-2 hover:bg-white/10 hover:text-white hover:underline"
+            >
+              評估
+              <IconExternal size={12} />
+            </a>
           </div>
 
           <Group label="客戶">

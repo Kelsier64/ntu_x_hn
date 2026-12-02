@@ -3,6 +3,7 @@ const PAGES = [
   { href: "/app", title: "客戶網銀", note: "對話與卡片（手機版面）" },
   { href: "/teller", title: "行員後台", note: "案件清單與核實處置" },
   { href: "/contact", title: "信任聯絡人", note: "暫緩通知（手機版面）" },
+  { href: "/governance", title: "評估與治理", note: "四版本比較、樣本數與區間、治理對照" },
   { href: "/design", title: "視覺方向", note: "全部卡片與長輩模式" },
 ];
 
