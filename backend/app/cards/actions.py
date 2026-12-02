@@ -6,12 +6,50 @@ from fastapi import HTTPException
 from fastapi.responses import JSONResponse, Response
 
 from app import schemas as s
+from app.agent import semantic
 from app.cases import actions as case_actions, service as cases
+from app.config import model_id_for
 from app.core import bank, clock, db
+from app.guard.semantic import evidence_source
 from app.verify import service as otp
 
-from . import service
-from .context import build_context, find_release, load_guard_inputs, proposal_version
+from . import service, storage
+from .context import GuardInputs, build_context, find_release, load_guard_inputs, proposal_version
+
+
+class _ReleaseEvidenceNeeded(Exception):
+    def __init__(self, messages: list[s.ConversationMessage]):
+        self.messages = messages
+
+
+def with_release_evidence(operation, *, mode, runtime):
+    """Assess new messages outside the write lock and check them again before posting."""
+    refreshed = None
+    while True:
+        try:
+            with storage.write() as conn:
+                return operation(conn, refreshed=refreshed)
+        except _ReleaseEvidenceNeeded as needed:
+            result, status = semantic.extract(needed.messages, mode, runtime, model_id_for(mode))
+            refreshed = GuardInputs(
+                message_ids=[message.id for message in needed.messages], semantic=result, semantic_status=status,
+            )
+
+
+def _refresh_release_inputs(conn, customer_id, release, now, inputs, refreshed):
+    messages = [
+        message for message in bank.list_messages(conn, customer_id)
+        if release.released_at < message.at <= now and evidence_source(message)
+    ]
+    if not messages:
+        return inputs
+    ids = [message.id for message in messages]
+    if refreshed is None or ids != refreshed.message_ids:
+        raise _ReleaseEvidenceNeeded(messages)
+    return inputs.model_copy(update={
+        "message_ids": None if inputs.message_ids is None else list(dict.fromkeys([*inputs.message_ids, *ids])),
+        "semantic": refreshed.semantic, "semantic_status": refreshed.semantic_status,
+    })
 
 
 def owned_card(conn, customer_id, card_id):
@@ -73,7 +111,7 @@ def _finish_otp(conn, customer_id, verify, status):
 
 
 def process(
-    conn, customer_id, card, now, *, verify=None, reservation: tuple[str, str] | None = None,
+    conn, customer_id, card, now, *, refreshed, verify=None, reservation: tuple[str, str] | None = None,
 ):
     proposal = card.proposal
     expected_status = "confirmed" if verify else "proposed"
@@ -88,6 +126,8 @@ def process(
     release_hold = find_release(conn, customer_id, card.proposal_version, now, reservation=reservation)
     if reservation is not None and release_hold is None:
         raise conflict()
+    if release_hold is not None:
+        inputs = _refresh_release_inputs(conn, customer_id, release_hold.release, now, inputs, refreshed)
     hold = bank.get_hold(conn, card.hold_id, customer_id=customer_id) if card.hold_id else None
     automatic_clearance = (
         hold and hold.status == "released" and hold.release is None
@@ -160,7 +200,7 @@ def process(
     return _result(200, "executed", card, transaction_id=transaction_id)
 
 
-def confirm(conn, customer_id, card_id, request):
+def confirm(conn, *, customer_id, card_id, request, refreshed):
     card = owned_card(conn, customer_id, card_id)
     if request.proposal_version != card.proposal_version:
         raise conflict("version_mismatch")
@@ -172,7 +212,7 @@ def confirm(conn, customer_id, card_id, request):
         return Response(receipt["body"], status_code=receipt["status_code"], media_type="application/json")
     try:
         with db.atomic(conn):
-            status, body = process(conn, customer_id, card, clock.now(conn))
+            status, body = process(conn, customer_id, card, clock.now(conn), refreshed=refreshed)
     except HTTPException as error:
         if error.status_code != 409:
             raise
