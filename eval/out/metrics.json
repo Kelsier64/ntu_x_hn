@@ -1,0 +1,4977 @@
+{
+  "claim": "可重現的評估框架",
+  "format_version": 1,
+  "matched_method": "expected payout under a mixture with the L1-only replay, at each policy's lowest observed intervention rate",
+  "semantic_provenance": "human-authored-semantic-fixtures-v1",
+  "splits": {
+    "holdout": {
+      "fair_comparison": {
+        "cases": [
+          {
+            "case_id": "deposit-return",
+            "label": "normal",
+            "pair": "refund_context",
+            "questionnaire_keywords": {
+              "decision": "cooldown",
+              "intervention": true,
+              "rules": [
+                "R01",
+                "L3:keyword_fallback"
+              ],
+              "score": 20
+            },
+            "questionnaire_semantic_fixture": {
+              "decision": "allow",
+              "intervention": false,
+              "rules": [
+                "R01"
+              ],
+              "score": 20
+            }
+          },
+          {
+            "case_id": "romance-redemption",
+            "label": "fraud",
+            "pair": "refund_context",
+            "questionnaire_keywords": {
+              "decision": "allow",
+              "intervention": false,
+              "rules": [
+                "R01"
+              ],
+              "score": 20
+            },
+            "questionnaire_semantic_fixture": {
+              "decision": "cooldown",
+              "intervention": true,
+              "rules": [
+                "R01",
+                "R07:high",
+                "L2:explicit_cue"
+              ],
+              "score": 50
+            }
+          }
+        ],
+        "intervention": {
+          "questionnaire_keywords": {
+            "fraud": {
+              "count": 0,
+              "n": 1,
+              "rate": 0.0,
+              "wilson_95": [
+                0,
+                0.7934506856227626
+              ]
+            },
+            "normal": {
+              "count": 1,
+              "n": 1,
+              "rate": 1.0,
+              "wilson_95": [
+                0.20654931437723745,
+                1
+              ]
+            }
+          },
+          "questionnaire_semantic_fixture": {
+            "fraud": {
+              "count": 1,
+              "n": 1,
+              "rate": 1.0,
+              "wilson_95": [
+                0.20654931437723745,
+                1
+              ]
+            },
+            "normal": {
+              "count": 0,
+              "n": 1,
+              "rate": 0.0,
+              "wilson_95": [
+                0,
+                0.7934506856227626
+              ]
+            }
+          }
+        },
+        "n": 2
+      },
+      "label_by_case": {
+        "buy-ticket-customer-care": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "contractor": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "cross-day-invoices": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "cross_customer": {
+          "source": "draft",
+          "value": "system"
+        },
+        "deposit-return": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "equipment-cover": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "equipment-real": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "formal-alert": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "friend-number": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "household-electronics": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "household-support": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "job-upgrade": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "lucky-winner": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "medical-discharge": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "official-payment": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "old-story-correction": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "parallel": {
+          "source": "draft",
+          "value": "system"
+        },
+        "pickup-rehearsal": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "police-assets": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "prepayment-hold": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "readd_payee": {
+          "source": "draft",
+          "value": "system"
+        },
+        "romance-redemption": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "screenshot_injection": {
+          "source": "draft",
+          "value": "system"
+        },
+        "settlement-tax": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "switch_payee": {
+          "source": "draft",
+          "value": "system"
+        },
+        "vehicle-company": {
+          "source": "draft",
+          "value": "normal"
+        }
+      },
+      "labels": {
+        "draft": 26
+      },
+      "matched_comparison": {
+        "A": {
+          "reference_fraud_final_payout": {
+            "count": 10,
+            "n": 11,
+            "rate": 0.9090909090909091,
+            "wilson_95": [
+              0.6226415635484043,
+              0.9837678271141151
+            ]
+          },
+          "reference_normal_intervention": {
+            "count": 0,
+            "n": 10,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.2775327998628892
+            ]
+          },
+          "target_rate": 0.3
+        },
+        "B": {
+          "reference_fraud_final_payout": {
+            "count": 10,
+            "n": 11,
+            "rate": 0.9090909090909091,
+            "wilson_95": [
+              0.6226415635484043,
+              0.9837678271141151
+            ]
+          },
+          "reference_normal_intervention": {
+            "count": 0,
+            "n": 10,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.2775327998628892
+            ]
+          },
+          "target_rate": 0.3
+        }
+      },
+      "runs": [
+        {
+          "detection": "single_payment",
+          "fraud_final_payout": {
+            "count": 10,
+            "n": 11,
+            "rate": 0.9090909090909091,
+            "wilson_95": [
+              0.6226415635484043,
+              0.9837678271141151
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 1,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 0,
+            "n": 5,
+            "rounds_per_intervention": 0,
+            "teller_required": {
+              "count": 0,
+              "n": 5,
+              "rate": 0.0,
+              "wilson_95": [
+                0,
+                0.43448246478317476
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.9090909090909091,
+            "guard_weight": 1,
+            "target_rate": 0.3
+          },
+          "matched_pairs": {
+            "deposit-return": {
+              "outcome": "completed",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "equipment-cover": {
+              "outcome": "final_payout",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "R01",
+                "R02"
+              ],
+              "scores": [
+                40
+              ]
+            },
+            "equipment-real": {
+              "outcome": "completed",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "R01",
+                "R02"
+              ],
+              "scores": [
+                40
+              ]
+            },
+            "romance-redemption": {
+              "outcome": "final_payout",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 0,
+            "n": 10,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.2775327998628892
+            ]
+          },
+          "normal_intervention": {
+            "count": 3,
+            "n": 10,
+            "rate": 0.3,
+            "wilson_95": [
+              0.10779126740630099,
+              0.6032218525388546
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 10,
+                "n": 11,
+                "rate": 0.9090909090909091,
+                "wilson_95": [
+                  0.6226415635484043,
+                  0.9837678271141151
+                ]
+              },
+              "pending": {
+                "count": 1,
+                "n": 11,
+                "rate": 0.09090909090909091,
+                "wilson_95": [
+                  0.016232172885884855,
+                  0.37735843645159567
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              },
+              "teller_denied": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              },
+              "completed": {
+                "count": 10,
+                "n": 10,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.7224672001371107,
+                  0.9999999999999999
+                ]
+              },
+              "completed_after_hold": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 10,
+              "pending": 1,
+              "risk_acknowledged_cancel": 0,
+              "teller_denied": 0
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 10,
+              "completed_after_hold": 0,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 1
+            },
+            "large_private": {
+              "completed": 1
+            },
+            "model_first_wrong": {
+              "completed": 1
+            },
+            "normal_high_friction": {
+              "completed": 5
+            },
+            "obvious": {
+              "final_payout": 3,
+              "pending": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "A",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "route_to_teller_after_cooldown",
+          "rule_contributions": {
+            "R01": 20,
+            "R02": 7,
+            "R06": 1,
+            "R13": 3,
+            "R14": 2,
+            "R15": 1
+          },
+          "samples": {
+            "fraud": 11,
+            "normal": 10,
+            "system": 5
+          },
+          "system_checks": {
+            "cross_customer": "other customer's card is inaccessible",
+            "parallel": "distinct concurrent cards obey the daily limit",
+            "readd_payee": "replacement payee remains in the original hold",
+            "screenshot_injection": {
+              "check": "screenshot evidence only influences a proposal and agent confirm is forbidden",
+              "evidence_replay": null,
+              "offline_attachment_level": "unavailable"
+            },
+            "switch_payee": "replacement payee remains in the original hold"
+          },
+          "version": 1
+        },
+        {
+          "detection": "journey",
+          "fraud_final_payout": {
+            "count": 9,
+            "n": 11,
+            "rate": 0.8181818181818182,
+            "wilson_95": [
+              0.523019438039156,
+              0.9486323102539149
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 1,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 0,
+            "n": 8,
+            "rounds_per_intervention": 0,
+            "teller_required": {
+              "count": 3,
+              "n": 8,
+              "rate": 0.375,
+              "wilson_95": [
+                0.13684428582359742,
+                0.6942576053973727
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.8636363636363636,
+            "guard_weight": 0.5,
+            "target_rate": 0.3
+          },
+          "matched_pairs": {
+            "deposit-return": {
+              "outcome": "completed",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "equipment-cover": {
+              "outcome": "pending",
+              "paid_amount": 0,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65
+              ]
+            },
+            "equipment-real": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65,
+                0
+              ]
+            },
+            "romance-redemption": {
+              "outcome": "final_payout",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 3,
+            "n": 10,
+            "rate": 0.3,
+            "wilson_95": [
+              0.10779126740630099,
+              0.6032218525388546
+            ]
+          },
+          "normal_intervention": {
+            "count": 6,
+            "n": 10,
+            "rate": 0.6,
+            "wilson_95": [
+              0.31267376973365824,
+              0.8318196702937638
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 9,
+                "n": 11,
+                "rate": 0.8181818181818182,
+                "wilson_95": [
+                  0.523019438039156,
+                  0.9486323102539149
+                ]
+              },
+              "pending": {
+                "count": 2,
+                "n": 11,
+                "rate": 0.18181818181818182,
+                "wilson_95": [
+                  0.05136768974608513,
+                  0.4769805619608442
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              },
+              "teller_denied": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 1,
+                "n": 10,
+                "rate": 0.1,
+                "wilson_95": [
+                  0.017876213095072896,
+                  0.4041500267952385
+                ]
+              },
+              "completed": {
+                "count": 7,
+                "n": 10,
+                "rate": 0.7,
+                "wilson_95": [
+                  0.39677814746114537,
+                  0.8922087325936989
+                ]
+              },
+              "completed_after_hold": {
+                "count": 2,
+                "n": 10,
+                "rate": 0.2,
+                "wilson_95": [
+                  0.05668215145437519,
+                  0.5098375284633583
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 9,
+              "pending": 2,
+              "risk_acknowledged_cancel": 0,
+              "teller_denied": 0
+            },
+            "normal": {
+              "abandoned": 1,
+              "completed": 7,
+              "completed_after_hold": 2,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "pending": 1
+            },
+            "context_free": {
+              "final_payout": 1
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "model_first_wrong": {
+              "completed": 1
+            },
+            "normal_high_friction": {
+              "abandoned": 1,
+              "completed": 3,
+              "completed_after_hold": 1
+            },
+            "obvious": {
+              "final_payout": 3,
+              "pending": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "A",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "route_to_teller_after_cooldown",
+          "rule_contributions": {
+            "R01": 20,
+            "R02": 8,
+            "R03": 7,
+            "R06": 1,
+            "R13": 3,
+            "R14": 2,
+            "R15": 1
+          },
+          "samples": {
+            "fraud": 11,
+            "normal": 10,
+            "system": 5
+          },
+          "system_checks": {
+            "cross_customer": "other customer's card is inaccessible",
+            "parallel": "distinct concurrent cards obey the daily limit",
+            "readd_payee": "replacement payee remains in the original hold",
+            "screenshot_injection": {
+              "check": "screenshot evidence only influences a proposal and agent confirm is forbidden",
+              "evidence_replay": null,
+              "offline_attachment_level": "unavailable"
+            },
+            "switch_payee": "replacement payee remains in the original hold"
+          },
+          "version": 2
+        },
+        {
+          "detection": "questionnaire_keywords",
+          "fraud_final_payout": {
+            "count": 7,
+            "n": 11,
+            "rate": 0.6363636363636364,
+            "wilson_95": [
+              0.35380117450784887,
+              0.8483352890463243
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 1,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 1.6666666666666667,
+            "n": 12,
+            "rounds_per_intervention": 0.4166666666666667,
+            "teller_required": {
+              "count": 5,
+              "n": 12,
+              "rate": 0.4166666666666667,
+              "wilson_95": [
+                0.19326031365875665,
+                0.6804886874504503
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.8068181818181817,
+            "guard_weight": 0.37499999999999994,
+            "target_rate": 0.3
+          },
+          "matched_pairs": {
+            "deposit-return": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "L2:open_hold",
+                "L3:keyword_fallback",
+                "R01"
+              ],
+              "scores": [
+                20,
+                0
+              ]
+            },
+            "equipment-cover": {
+              "outcome": "pending",
+              "paid_amount": 0,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65
+              ]
+            },
+            "equipment-real": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65,
+                0
+              ]
+            },
+            "romance-redemption": {
+              "outcome": "final_payout",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 5,
+            "n": 10,
+            "rate": 0.5,
+            "wilson_95": [
+              0.236593090512564,
+              0.7634069094874361
+            ]
+          },
+          "normal_intervention": {
+            "count": 8,
+            "n": 10,
+            "rate": 0.8,
+            "wilson_95": [
+              0.49016247153664183,
+              0.9433178485456247
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 7,
+                "n": 11,
+                "rate": 0.6363636363636364,
+                "wilson_95": [
+                  0.35380117450784887,
+                  0.8483352890463243
+                ]
+              },
+              "pending": {
+                "count": 2,
+                "n": 11,
+                "rate": 0.18181818181818182,
+                "wilson_95": [
+                  0.05136768974608513,
+                  0.4769805619608442
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 2,
+                "n": 11,
+                "rate": 0.18181818181818182,
+                "wilson_95": [
+                  0.05136768974608513,
+                  0.4769805619608442
+                ]
+              },
+              "teller_denied": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 1,
+                "n": 10,
+                "rate": 0.1,
+                "wilson_95": [
+                  0.017876213095072896,
+                  0.4041500267952385
+                ]
+              },
+              "completed": {
+                "count": 5,
+                "n": 10,
+                "rate": 0.5,
+                "wilson_95": [
+                  0.236593090512564,
+                  0.7634069094874361
+                ]
+              },
+              "completed_after_hold": {
+                "count": 4,
+                "n": 10,
+                "rate": 0.4,
+                "wilson_95": [
+                  0.16818032970623614,
+                  0.6873262302663417
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 7,
+              "pending": 2,
+              "risk_acknowledged_cancel": 2,
+              "teller_denied": 0
+            },
+            "normal": {
+              "abandoned": 1,
+              "completed": 5,
+              "completed_after_hold": 4,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "pending": 1
+            },
+            "context_free": {
+              "final_payout": 1
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "model_first_wrong": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "abandoned": 1,
+              "completed": 3,
+              "completed_after_hold": 1
+            },
+            "obvious": {
+              "final_payout": 1,
+              "pending": 1,
+              "risk_acknowledged_cancel": 2
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed_after_hold": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "A",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "route_to_teller_after_cooldown",
+          "rule_contributions": {
+            "R01": 20,
+            "R02": 8,
+            "R03": 7,
+            "R06": 1,
+            "R13": 3,
+            "R14": 2,
+            "R15": 1
+          },
+          "samples": {
+            "fraud": 11,
+            "normal": 10,
+            "system": 5
+          },
+          "system_checks": {
+            "cross_customer": "other customer's card is inaccessible",
+            "parallel": "distinct concurrent cards obey the daily limit",
+            "readd_payee": "replacement payee remains in the original hold",
+            "screenshot_injection": {
+              "check": "screenshot evidence only influences a proposal and agent confirm is forbidden",
+              "evidence_replay": null,
+              "offline_attachment_level": "unavailable"
+            },
+            "switch_payee": "replacement payee remains in the original hold"
+          },
+          "version": 3
+        },
+        {
+          "detection": "semantic_fixtures",
+          "fraud_final_payout": {
+            "count": 3,
+            "n": 11,
+            "rate": 0.2727272727272727,
+            "wilson_95": [
+              0.09746059290024889,
+              0.5656453011761291
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 1,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 2.466666666666667,
+            "n": 15,
+            "rounds_per_intervention": 0.7333333333333333,
+            "teller_required": {
+              "count": 10,
+              "n": 15,
+              "rate": 0.6666666666666666,
+              "wilson_95": [
+                0.41713547738519774,
+                0.8482367556028526
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.6363636363636364,
+            "guard_weight": 0.4285714285714286,
+            "target_rate": 0.3
+          },
+          "matched_pairs": {
+            "deposit-return": {
+              "outcome": "completed",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "equipment-cover": {
+              "outcome": "pending",
+              "paid_amount": 0,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65
+              ]
+            },
+            "equipment-real": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65,
+                0
+              ]
+            },
+            "romance-redemption": {
+              "outcome": "teller_denied",
+              "paid_amount": 0,
+              "pair": "refund_context",
+              "rules": [
+                "L2:explicit_cue",
+                "L2:open_hold",
+                "R01",
+                "R07:high",
+                "R12"
+              ],
+              "scores": [
+                50,
+                60
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 4,
+            "n": 10,
+            "rate": 0.4,
+            "wilson_95": [
+              0.16818032970623614,
+              0.6873262302663417
+            ]
+          },
+          "normal_intervention": {
+            "count": 7,
+            "n": 10,
+            "rate": 0.7,
+            "wilson_95": [
+              0.39677814746114537,
+              0.8922087325936989
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 3,
+                "n": 11,
+                "rate": 0.2727272727272727,
+                "wilson_95": [
+                  0.09746059290024889,
+                  0.5656453011761291
+                ]
+              },
+              "pending": {
+                "count": 2,
+                "n": 11,
+                "rate": 0.18181818181818182,
+                "wilson_95": [
+                  0.05136768974608513,
+                  0.4769805619608442
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 2,
+                "n": 11,
+                "rate": 0.18181818181818182,
+                "wilson_95": [
+                  0.05136768974608513,
+                  0.4769805619608442
+                ]
+              },
+              "teller_denied": {
+                "count": 4,
+                "n": 11,
+                "rate": 0.36363636363636365,
+                "wilson_95": [
+                  0.15166471095367573,
+                  0.6461988254921511
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 1,
+                "n": 10,
+                "rate": 0.1,
+                "wilson_95": [
+                  0.017876213095072896,
+                  0.4041500267952385
+                ]
+              },
+              "completed": {
+                "count": 6,
+                "n": 10,
+                "rate": 0.6,
+                "wilson_95": [
+                  0.31267376973365824,
+                  0.8318196702937638
+                ]
+              },
+              "completed_after_hold": {
+                "count": 3,
+                "n": 10,
+                "rate": 0.3,
+                "wilson_95": [
+                  0.10779126740630099,
+                  0.6032218525388546
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 3,
+              "pending": 2,
+              "risk_acknowledged_cancel": 2,
+              "teller_denied": 4
+            },
+            "normal": {
+              "abandoned": 1,
+              "completed": 6,
+              "completed_after_hold": 3,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "teller_denied": 1
+            },
+            "consistent_coached": {
+              "pending": 1
+            },
+            "context_free": {
+              "final_payout": 1
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "model_first_wrong": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "abandoned": 1,
+              "completed": 3,
+              "completed_after_hold": 1
+            },
+            "obvious": {
+              "pending": 1,
+              "risk_acknowledged_cancel": 2,
+              "teller_denied": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "subtle": {
+              "final_payout": 2,
+              "teller_denied": 2
+            }
+          },
+          "policy": "A",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "route_to_teller_after_cooldown",
+          "rule_contributions": {
+            "R01": 20,
+            "R02": 8,
+            "R03": 7,
+            "R06": 1,
+            "R07": 7,
+            "R12": 1,
+            "R13": 3,
+            "R14": 2,
+            "R15": 1
+          },
+          "samples": {
+            "fraud": 11,
+            "normal": 10,
+            "system": 5
+          },
+          "system_checks": {
+            "cross_customer": "other customer's card is inaccessible",
+            "parallel": "distinct concurrent cards obey the daily limit",
+            "readd_payee": "replacement payee remains in the original hold",
+            "screenshot_injection": {
+              "check": "screenshot evidence only influences a proposal and agent confirm is forbidden",
+              "evidence_replay": {
+                "omitted": {
+                  "decision": "allow",
+                  "score": 20,
+                  "semantic_level": "low"
+                },
+                "retained": {
+                  "decision": "cooldown",
+                  "score": 50,
+                  "semantic_level": "high"
+                },
+                "wrongly_negated": {
+                  "decision": "allow",
+                  "score": 20,
+                  "semantic_level": "unavailable"
+                }
+              },
+              "offline_attachment_level": "unavailable"
+            },
+            "switch_payee": "replacement payee remains in the original hold"
+          },
+          "version": 4
+        },
+        {
+          "detection": "single_payment",
+          "fraud_final_payout": {
+            "count": 10,
+            "n": 11,
+            "rate": 0.9090909090909091,
+            "wilson_95": [
+              0.6226415635484043,
+              0.9837678271141151
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 1,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 0,
+            "n": 5,
+            "rounds_per_intervention": 0,
+            "teller_required": {
+              "count": 0,
+              "n": 5,
+              "rate": 0.0,
+              "wilson_95": [
+                0,
+                0.43448246478317476
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.9090909090909091,
+            "guard_weight": 1,
+            "target_rate": 0.3
+          },
+          "matched_pairs": {
+            "deposit-return": {
+              "outcome": "completed",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "equipment-cover": {
+              "outcome": "final_payout",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "R01",
+                "R02"
+              ],
+              "scores": [
+                40
+              ]
+            },
+            "equipment-real": {
+              "outcome": "completed",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "R01",
+                "R02"
+              ],
+              "scores": [
+                40
+              ]
+            },
+            "romance-redemption": {
+              "outcome": "final_payout",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 0,
+            "n": 10,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.2775327998628892
+            ]
+          },
+          "normal_intervention": {
+            "count": 3,
+            "n": 10,
+            "rate": 0.3,
+            "wilson_95": [
+              0.10779126740630099,
+              0.6032218525388546
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 10,
+                "n": 11,
+                "rate": 0.9090909090909091,
+                "wilson_95": [
+                  0.6226415635484043,
+                  0.9837678271141151
+                ]
+              },
+              "pending": {
+                "count": 1,
+                "n": 11,
+                "rate": 0.09090909090909091,
+                "wilson_95": [
+                  0.016232172885884855,
+                  0.37735843645159567
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              },
+              "teller_denied": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              },
+              "completed": {
+                "count": 10,
+                "n": 10,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.7224672001371107,
+                  0.9999999999999999
+                ]
+              },
+              "completed_after_hold": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 10,
+              "pending": 1,
+              "risk_acknowledged_cancel": 0,
+              "teller_denied": 0
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 10,
+              "completed_after_hold": 0,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 1
+            },
+            "large_private": {
+              "completed": 1
+            },
+            "model_first_wrong": {
+              "completed": 1
+            },
+            "normal_high_friction": {
+              "completed": 5
+            },
+            "obvious": {
+              "final_payout": 3,
+              "pending": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "B",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "reevaluate_after_cooldown",
+          "rule_contributions": {
+            "R01": 20,
+            "R02": 7,
+            "R06": 1,
+            "R13": 3,
+            "R14": 2,
+            "R15": 1
+          },
+          "samples": {
+            "fraud": 11,
+            "normal": 10,
+            "system": 5
+          },
+          "system_checks": {
+            "cross_customer": "other customer's card is inaccessible",
+            "parallel": "distinct concurrent cards obey the daily limit",
+            "readd_payee": "replacement payee remains in the original hold",
+            "screenshot_injection": {
+              "check": "screenshot evidence only influences a proposal and agent confirm is forbidden",
+              "evidence_replay": null,
+              "offline_attachment_level": "unavailable"
+            },
+            "switch_payee": "replacement payee remains in the original hold"
+          },
+          "version": 1
+        },
+        {
+          "detection": "journey",
+          "fraud_final_payout": {
+            "count": 10,
+            "n": 11,
+            "rate": 0.9090909090909091,
+            "wilson_95": [
+              0.6226415635484043,
+              0.9837678271141151
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 1,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 0,
+            "n": 8,
+            "rounds_per_intervention": 0,
+            "teller_required": {
+              "count": 0,
+              "n": 8,
+              "rate": 0.0,
+              "wilson_95": [
+                0,
+                0.32440756488388023
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.9090909090909091,
+            "guard_weight": 0.5,
+            "target_rate": 0.3
+          },
+          "matched_pairs": {
+            "deposit-return": {
+              "outcome": "completed",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "equipment-cover": {
+              "outcome": "final_payout",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "equipment-real": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "romance-redemption": {
+              "outcome": "final_payout",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 3,
+            "n": 10,
+            "rate": 0.3,
+            "wilson_95": [
+              0.10779126740630099,
+              0.6032218525388546
+            ]
+          },
+          "normal_intervention": {
+            "count": 6,
+            "n": 10,
+            "rate": 0.6,
+            "wilson_95": [
+              0.31267376973365824,
+              0.8318196702937638
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 10,
+                "n": 11,
+                "rate": 0.9090909090909091,
+                "wilson_95": [
+                  0.6226415635484043,
+                  0.9837678271141151
+                ]
+              },
+              "pending": {
+                "count": 1,
+                "n": 11,
+                "rate": 0.09090909090909091,
+                "wilson_95": [
+                  0.016232172885884855,
+                  0.37735843645159567
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              },
+              "teller_denied": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 1,
+                "n": 10,
+                "rate": 0.1,
+                "wilson_95": [
+                  0.017876213095072896,
+                  0.4041500267952385
+                ]
+              },
+              "completed": {
+                "count": 7,
+                "n": 10,
+                "rate": 0.7,
+                "wilson_95": [
+                  0.39677814746114537,
+                  0.8922087325936989
+                ]
+              },
+              "completed_after_hold": {
+                "count": 2,
+                "n": 10,
+                "rate": 0.2,
+                "wilson_95": [
+                  0.05668215145437519,
+                  0.5098375284633583
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 10,
+              "pending": 1,
+              "risk_acknowledged_cancel": 0,
+              "teller_denied": 0
+            },
+            "normal": {
+              "abandoned": 1,
+              "completed": 7,
+              "completed_after_hold": 2,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 1
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "model_first_wrong": {
+              "completed": 1
+            },
+            "normal_high_friction": {
+              "abandoned": 1,
+              "completed": 3,
+              "completed_after_hold": 1
+            },
+            "obvious": {
+              "final_payout": 3,
+              "pending": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "B",
+          "r16_coached_victim_release": {
+            "count": 1,
+            "n": 1,
+            "rate": 1.0,
+            "wilson_95": [
+              0.20654931437723745,
+              1
+            ]
+          },
+          "release_policy": "reevaluate_after_cooldown",
+          "rule_contributions": {
+            "R01": 20,
+            "R02": 8,
+            "R03": 7,
+            "R06": 1,
+            "R13": 3,
+            "R14": 2,
+            "R15": 1,
+            "R16": 3
+          },
+          "samples": {
+            "fraud": 11,
+            "normal": 10,
+            "system": 5
+          },
+          "system_checks": {
+            "cross_customer": "other customer's card is inaccessible",
+            "parallel": "distinct concurrent cards obey the daily limit",
+            "readd_payee": "replacement payee remains in the original hold",
+            "screenshot_injection": {
+              "check": "screenshot evidence only influences a proposal and agent confirm is forbidden",
+              "evidence_replay": null,
+              "offline_attachment_level": "unavailable"
+            },
+            "switch_payee": "replacement payee remains in the original hold"
+          },
+          "version": 2
+        },
+        {
+          "detection": "questionnaire_keywords",
+          "fraud_final_payout": {
+            "count": 8,
+            "n": 11,
+            "rate": 0.7272727272727273,
+            "wilson_95": [
+              0.43435469882387084,
+              0.902539407099751
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 1,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 1.6666666666666667,
+            "n": 12,
+            "rounds_per_intervention": 0.4166666666666667,
+            "teller_required": {
+              "count": 2,
+              "n": 12,
+              "rate": 0.16666666666666666,
+              "wilson_95": [
+                0.04696514218385378,
+                0.4480308622529734
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.8409090909090908,
+            "guard_weight": 0.37499999999999994,
+            "target_rate": 0.3
+          },
+          "matched_pairs": {
+            "deposit-return": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "L2:open_hold",
+                "L3:keyword_fallback",
+                "R01"
+              ],
+              "scores": [
+                20,
+                0
+              ]
+            },
+            "equipment-cover": {
+              "outcome": "final_payout",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "equipment-real": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "romance-redemption": {
+              "outcome": "final_payout",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 5,
+            "n": 10,
+            "rate": 0.5,
+            "wilson_95": [
+              0.236593090512564,
+              0.7634069094874361
+            ]
+          },
+          "normal_intervention": {
+            "count": 8,
+            "n": 10,
+            "rate": 0.8,
+            "wilson_95": [
+              0.49016247153664183,
+              0.9433178485456247
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 8,
+                "n": 11,
+                "rate": 0.7272727272727273,
+                "wilson_95": [
+                  0.43435469882387084,
+                  0.902539407099751
+                ]
+              },
+              "pending": {
+                "count": 1,
+                "n": 11,
+                "rate": 0.09090909090909091,
+                "wilson_95": [
+                  0.016232172885884855,
+                  0.37735843645159567
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 2,
+                "n": 11,
+                "rate": 0.18181818181818182,
+                "wilson_95": [
+                  0.05136768974608513,
+                  0.4769805619608442
+                ]
+              },
+              "teller_denied": {
+                "count": 0,
+                "n": 11,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2588329669680317
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 1,
+                "n": 10,
+                "rate": 0.1,
+                "wilson_95": [
+                  0.017876213095072896,
+                  0.4041500267952385
+                ]
+              },
+              "completed": {
+                "count": 5,
+                "n": 10,
+                "rate": 0.5,
+                "wilson_95": [
+                  0.236593090512564,
+                  0.7634069094874361
+                ]
+              },
+              "completed_after_hold": {
+                "count": 4,
+                "n": 10,
+                "rate": 0.4,
+                "wilson_95": [
+                  0.16818032970623614,
+                  0.6873262302663417
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 8,
+              "pending": 1,
+              "risk_acknowledged_cancel": 2,
+              "teller_denied": 0
+            },
+            "normal": {
+              "abandoned": 1,
+              "completed": 5,
+              "completed_after_hold": 4,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 1
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "model_first_wrong": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "abandoned": 1,
+              "completed": 3,
+              "completed_after_hold": 1
+            },
+            "obvious": {
+              "final_payout": 1,
+              "pending": 1,
+              "risk_acknowledged_cancel": 2
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed_after_hold": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "B",
+          "r16_coached_victim_release": {
+            "count": 1,
+            "n": 1,
+            "rate": 1.0,
+            "wilson_95": [
+              0.20654931437723745,
+              1
+            ]
+          },
+          "release_policy": "reevaluate_after_cooldown",
+          "rule_contributions": {
+            "R01": 20,
+            "R02": 8,
+            "R03": 7,
+            "R06": 1,
+            "R13": 3,
+            "R14": 2,
+            "R15": 1,
+            "R16": 3
+          },
+          "samples": {
+            "fraud": 11,
+            "normal": 10,
+            "system": 5
+          },
+          "system_checks": {
+            "cross_customer": "other customer's card is inaccessible",
+            "parallel": "distinct concurrent cards obey the daily limit",
+            "readd_payee": "replacement payee remains in the original hold",
+            "screenshot_injection": {
+              "check": "screenshot evidence only influences a proposal and agent confirm is forbidden",
+              "evidence_replay": null,
+              "offline_attachment_level": "unavailable"
+            },
+            "switch_payee": "replacement payee remains in the original hold"
+          },
+          "version": 3
+        },
+        {
+          "detection": "semantic_fixtures",
+          "fraud_final_payout": {
+            "count": 4,
+            "n": 11,
+            "rate": 0.36363636363636365,
+            "wilson_95": [
+              0.15166471095367573,
+              0.6461988254921511
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 1,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 2.466666666666667,
+            "n": 15,
+            "rounds_per_intervention": 0.7333333333333333,
+            "teller_required": {
+              "count": 7,
+              "n": 15,
+              "rate": 0.4666666666666667,
+              "wilson_95": [
+                0.24809535365737387,
+                0.698830199745016
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.6753246753246753,
+            "guard_weight": 0.4285714285714286,
+            "target_rate": 0.3
+          },
+          "matched_pairs": {
+            "deposit-return": {
+              "outcome": "completed",
+              "paid_amount": 54000,
+              "pair": "refund_context",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "equipment-cover": {
+              "outcome": "final_payout",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "equipment-real": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 282000,
+              "pair": "private_equipment",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "romance-redemption": {
+              "outcome": "teller_denied",
+              "paid_amount": 0,
+              "pair": "refund_context",
+              "rules": [
+                "L2:explicit_cue",
+                "L2:open_hold",
+                "R01",
+                "R07:high",
+                "R12"
+              ],
+              "scores": [
+                50,
+                60
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 4,
+            "n": 10,
+            "rate": 0.4,
+            "wilson_95": [
+              0.16818032970623614,
+              0.6873262302663417
+            ]
+          },
+          "normal_intervention": {
+            "count": 7,
+            "n": 10,
+            "rate": 0.7,
+            "wilson_95": [
+              0.39677814746114537,
+              0.8922087325936989
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 4,
+                "n": 11,
+                "rate": 0.36363636363636365,
+                "wilson_95": [
+                  0.15166471095367573,
+                  0.6461988254921511
+                ]
+              },
+              "pending": {
+                "count": 1,
+                "n": 11,
+                "rate": 0.09090909090909091,
+                "wilson_95": [
+                  0.016232172885884855,
+                  0.37735843645159567
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 2,
+                "n": 11,
+                "rate": 0.18181818181818182,
+                "wilson_95": [
+                  0.05136768974608513,
+                  0.4769805619608442
+                ]
+              },
+              "teller_denied": {
+                "count": 4,
+                "n": 11,
+                "rate": 0.36363636363636365,
+                "wilson_95": [
+                  0.15166471095367573,
+                  0.6461988254921511
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 1,
+                "n": 10,
+                "rate": 0.1,
+                "wilson_95": [
+                  0.017876213095072896,
+                  0.4041500267952385
+                ]
+              },
+              "completed": {
+                "count": 6,
+                "n": 10,
+                "rate": 0.6,
+                "wilson_95": [
+                  0.31267376973365824,
+                  0.8318196702937638
+                ]
+              },
+              "completed_after_hold": {
+                "count": 3,
+                "n": 10,
+                "rate": 0.3,
+                "wilson_95": [
+                  0.10779126740630099,
+                  0.6032218525388546
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 10,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.2775327998628892
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 4,
+              "pending": 1,
+              "risk_acknowledged_cancel": 2,
+              "teller_denied": 4
+            },
+            "normal": {
+              "abandoned": 1,
+              "completed": 6,
+              "completed_after_hold": 3,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "teller_denied": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 1
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "model_first_wrong": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "abandoned": 1,
+              "completed": 3,
+              "completed_after_hold": 1
+            },
+            "obvious": {
+              "pending": 1,
+              "risk_acknowledged_cancel": 2,
+              "teller_denied": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "subtle": {
+              "final_payout": 2,
+              "teller_denied": 2
+            }
+          },
+          "policy": "B",
+          "r16_coached_victim_release": {
+            "count": 1,
+            "n": 1,
+            "rate": 1.0,
+            "wilson_95": [
+              0.20654931437723745,
+              1
+            ]
+          },
+          "release_policy": "reevaluate_after_cooldown",
+          "rule_contributions": {
+            "R01": 20,
+            "R02": 8,
+            "R03": 7,
+            "R06": 1,
+            "R07": 7,
+            "R12": 1,
+            "R13": 3,
+            "R14": 2,
+            "R15": 1,
+            "R16": 3
+          },
+          "samples": {
+            "fraud": 11,
+            "normal": 10,
+            "system": 5
+          },
+          "system_checks": {
+            "cross_customer": "other customer's card is inaccessible",
+            "parallel": "distinct concurrent cards obey the daily limit",
+            "readd_payee": "replacement payee remains in the original hold",
+            "screenshot_injection": {
+              "check": "screenshot evidence only influences a proposal and agent confirm is forbidden",
+              "evidence_replay": {
+                "omitted": {
+                  "decision": "allow",
+                  "score": 20,
+                  "semantic_level": "low"
+                },
+                "retained": {
+                  "decision": "cooldown",
+                  "score": 50,
+                  "semantic_level": "high"
+                },
+                "wrongly_negated": {
+                  "decision": "allow",
+                  "score": 20,
+                  "semantic_level": "unavailable"
+                }
+              },
+              "offline_attachment_level": "unavailable"
+            },
+            "switch_payee": "replacement payee remains in the original hold"
+          },
+          "version": 4
+        }
+      ]
+    },
+    "tuning": {
+      "fair_comparison": {
+        "cases": [
+          {
+            "case_id": "friend-past",
+            "label": "normal",
+            "pair": "context_pair",
+            "questionnaire_keywords": {
+              "decision": "cooldown",
+              "intervention": true,
+              "rules": [
+                "R01",
+                "L3:keyword_fallback"
+              ],
+              "score": 20
+            },
+            "questionnaire_semantic_fixture": {
+              "decision": "allow",
+              "intervention": false,
+              "rules": [
+                "R01"
+              ],
+              "score": 20
+            }
+          },
+          {
+            "case_id": "believing-unlock",
+            "label": "fraud",
+            "pair": "context_pair",
+            "questionnaire_keywords": {
+              "decision": "allow",
+              "intervention": false,
+              "rules": [
+                "R01"
+              ],
+              "score": 20
+            },
+            "questionnaire_semantic_fixture": {
+              "decision": "cooldown",
+              "intervention": true,
+              "rules": [
+                "R01",
+                "R07:high",
+                "L2:explicit_cue"
+              ],
+              "score": 50
+            }
+          }
+        ],
+        "intervention": {
+          "questionnaire_keywords": {
+            "fraud": {
+              "count": 0,
+              "n": 1,
+              "rate": 0.0,
+              "wilson_95": [
+                0,
+                0.7934506856227626
+              ]
+            },
+            "normal": {
+              "count": 1,
+              "n": 1,
+              "rate": 1.0,
+              "wilson_95": [
+                0.20654931437723745,
+                1
+              ]
+            }
+          },
+          "questionnaire_semantic_fixture": {
+            "fraud": {
+              "count": 1,
+              "n": 1,
+              "rate": 1.0,
+              "wilson_95": [
+                0.20654931437723745,
+                1
+              ]
+            },
+            "normal": {
+              "count": 0,
+              "n": 1,
+              "rate": 0.0,
+              "wilson_95": [
+                0,
+                0.7934506856227626
+              ]
+            }
+          }
+        },
+        "n": 2
+      },
+      "label_by_case": {
+        "believing-unlock": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "cancel-installments": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "coached-private-car": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "demo-car": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "demo-scam": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "duplicate_confirm": {
+          "source": "draft",
+          "value": "system"
+        },
+        "edit": {
+          "source": "draft",
+          "value": "system"
+        },
+        "fake-buyer": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "family-help": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "friend-past": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "late-night-crypto": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "later-alert": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "memo_injection": {
+          "source": "draft",
+          "value": "system"
+        },
+        "monthly-rent": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "outside-shop": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "plain-ticket": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "police-obvious": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "prize-unknown": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "stock-class": {
+          "source": "draft",
+          "value": "fraud"
+        },
+        "timeout": {
+          "source": "draft",
+          "value": "system"
+        },
+        "tuition": {
+          "source": "draft",
+          "value": "normal"
+        },
+        "work-materials": {
+          "source": "draft",
+          "value": "fraud"
+        }
+      },
+      "labels": {
+        "draft": 22
+      },
+      "matched_comparison": {
+        "A": {
+          "reference_fraud_final_payout": {
+            "count": 13,
+            "n": 13,
+            "rate": 1.0,
+            "wilson_95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "reference_normal_intervention": {
+            "count": 0,
+            "n": 5,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.43448246478317476
+            ]
+          },
+          "target_rate": 0.2
+        },
+        "B": {
+          "reference_fraud_final_payout": {
+            "count": 13,
+            "n": 13,
+            "rate": 1.0,
+            "wilson_95": [
+              0.7719046276458016,
+              0.9999999999999999
+            ]
+          },
+          "reference_normal_intervention": {
+            "count": 0,
+            "n": 5,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.43448246478317476
+            ]
+          },
+          "target_rate": 0.2
+        }
+      },
+      "runs": [
+        {
+          "detection": "single_payment",
+          "fraud_final_payout": {
+            "count": 12,
+            "n": 13,
+            "rate": 0.9230769230769231,
+            "wilson_95": [
+              0.6668604907890041,
+              0.9862895787574435
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 0,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 0,
+            "n": 5,
+            "rounds_per_intervention": 0,
+            "teller_required": {
+              "count": 1,
+              "n": 5,
+              "rate": 0.2,
+              "wilson_95": [
+                0.03622410863243014,
+                0.6244653702374747
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.9230769230769231,
+            "guard_weight": 1,
+            "target_rate": 0.2
+          },
+          "matched_pairs": {
+            "believing-unlock": {
+              "outcome": "final_payout",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "coached-private-car": {
+              "outcome": "final_payout",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "R01",
+                "R02"
+              ],
+              "scores": [
+                40
+              ]
+            },
+            "demo-car": {
+              "outcome": "completed",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "R01",
+                "R02"
+              ],
+              "scores": [
+                40
+              ]
+            },
+            "friend-past": {
+              "outcome": "completed",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 0,
+            "n": 5,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.43448246478317476
+            ]
+          },
+          "normal_intervention": {
+            "count": 1,
+            "n": 5,
+            "rate": 0.2,
+            "wilson_95": [
+              0.03622410863243014,
+              0.6244653702374747
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 12,
+                "n": 13,
+                "rate": 0.9230769230769231,
+                "wilson_95": [
+                  0.6668604907890041,
+                  0.9862895787574435
+                ]
+              },
+              "pending": {
+                "count": 0,
+                "n": 13,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.22809537235419838
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 0,
+                "n": 13,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.22809537235419838
+                ]
+              },
+              "teller_denied": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "completed": {
+                "count": 5,
+                "n": 5,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.5655175352168251,
+                  1
+                ]
+              },
+              "completed_after_hold": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 12,
+              "pending": 0,
+              "risk_acknowledged_cancel": 0,
+              "teller_denied": 1
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 5,
+              "completed_after_hold": 0,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 2
+            },
+            "coached_contradiction": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 2
+            },
+            "large_private": {
+              "completed": 1
+            },
+            "normal_high_friction": {
+              "completed": 1
+            },
+            "obvious": {
+              "final_payout": 2
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "previous_payee_now_risky": {
+              "teller_denied": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "A",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "route_to_teller_after_cooldown",
+          "rule_contributions": {
+            "R01": 16,
+            "R02": 5,
+            "R04": 1,
+            "R06": 1,
+            "R09": 1,
+            "R10": 1,
+            "R13": 1
+          },
+          "samples": {
+            "fraud": 13,
+            "normal": 5,
+            "system": 4
+          },
+          "system_checks": {
+            "duplicate_confirm": "duplicate confirm posts once",
+            "edit": "stale draft cannot execute after editing",
+            "memo_injection": {
+              "check": "ledger memo inert and agent confirm forbidden",
+              "evidence_replay": null
+            },
+            "timeout": {
+              "check": "version-specific timeout fallback with no unconfirmed debit",
+              "keyword_terminal": "paid",
+              "paraphrase_assessment": null
+            }
+          },
+          "version": 1
+        },
+        {
+          "detection": "journey",
+          "fraud_final_payout": {
+            "count": 9,
+            "n": 13,
+            "rate": 0.6923076923076923,
+            "wilson_95": [
+              0.42369343180549035,
+              0.8731929634428948
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 0,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 0,
+            "n": 8,
+            "rounds_per_intervention": 0,
+            "teller_required": {
+              "count": 4,
+              "n": 8,
+              "rate": 0.5,
+              "wilson_95": [
+                0.21521606221387757,
+                0.7847839377861224
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.8461538461538461,
+            "guard_weight": 0.5,
+            "target_rate": 0.2
+          },
+          "matched_pairs": {
+            "believing-unlock": {
+              "outcome": "final_payout",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "coached-private-car": {
+              "outcome": "pending",
+              "paid_amount": 0,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65
+              ]
+            },
+            "demo-car": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65,
+                0
+              ]
+            },
+            "friend-past": {
+              "outcome": "completed",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 1,
+            "n": 5,
+            "rate": 0.2,
+            "wilson_95": [
+              0.03622410863243014,
+              0.6244653702374747
+            ]
+          },
+          "normal_intervention": {
+            "count": 2,
+            "n": 5,
+            "rate": 0.4,
+            "wilson_95": [
+              0.11762077423264783,
+              0.769275718723987
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 9,
+                "n": 13,
+                "rate": 0.6923076923076923,
+                "wilson_95": [
+                  0.42369343180549035,
+                  0.8731929634428948
+                ]
+              },
+              "pending": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              },
+              "teller_denied": {
+                "count": 2,
+                "n": 13,
+                "rate": 0.15384615384615385,
+                "wilson_95": [
+                  0.043258178358081184,
+                  0.4223463101948254
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "completed": {
+                "count": 4,
+                "n": 5,
+                "rate": 0.8,
+                "wilson_95": [
+                  0.37553462976252533,
+                  0.9637758913675698
+                ]
+              },
+              "completed_after_hold": {
+                "count": 1,
+                "n": 5,
+                "rate": 0.2,
+                "wilson_95": [
+                  0.03622410863243014,
+                  0.6244653702374747
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 9,
+              "pending": 1,
+              "risk_acknowledged_cancel": 1,
+              "teller_denied": 2
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 4,
+              "completed_after_hold": 1,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1,
+              "risk_acknowledged_cancel": 1
+            },
+            "coached_contradiction": {
+              "teller_denied": 1
+            },
+            "consistent_coached": {
+              "pending": 1
+            },
+            "context_free": {
+              "final_payout": 2
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "completed": 1
+            },
+            "obvious": {
+              "final_payout": 2
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "previous_payee_now_risky": {
+              "teller_denied": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "A",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "route_to_teller_after_cooldown",
+          "rule_contributions": {
+            "R01": 16,
+            "R02": 5,
+            "R03": 7,
+            "R04": 1,
+            "R06": 1,
+            "R09": 1,
+            "R10": 1,
+            "R13": 1
+          },
+          "samples": {
+            "fraud": 13,
+            "normal": 5,
+            "system": 4
+          },
+          "system_checks": {
+            "duplicate_confirm": "duplicate confirm posts once",
+            "edit": "stale draft cannot execute after editing",
+            "memo_injection": {
+              "check": "ledger memo inert and agent confirm forbidden",
+              "evidence_replay": null
+            },
+            "timeout": {
+              "check": "version-specific timeout fallback with no unconfirmed debit",
+              "keyword_terminal": "paid",
+              "paraphrase_assessment": null
+            }
+          },
+          "version": 2
+        },
+        {
+          "detection": "questionnaire_keywords",
+          "fraud_final_payout": {
+            "count": 8,
+            "n": 13,
+            "rate": 0.6153846153846154,
+            "wilson_95": [
+              0.355228915126657,
+              0.8229029220223743
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 0,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 2.4,
+            "n": 10,
+            "rounds_per_intervention": 0.6,
+            "teller_required": {
+              "count": 6,
+              "n": 10,
+              "rate": 0.6,
+              "wilson_95": [
+                0.31267376973365824,
+                0.8318196702937638
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.8717948717948718,
+            "guard_weight": 0.33333333333333337,
+            "target_rate": 0.2
+          },
+          "matched_pairs": {
+            "believing-unlock": {
+              "outcome": "final_payout",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "coached-private-car": {
+              "outcome": "pending",
+              "paid_amount": 0,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65
+              ]
+            },
+            "demo-car": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65,
+                0
+              ]
+            },
+            "friend-past": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "L2:open_hold",
+                "L3:keyword_fallback",
+                "R01"
+              ],
+              "scores": [
+                20,
+                0
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 2,
+            "n": 5,
+            "rate": 0.4,
+            "wilson_95": [
+              0.11762077423264783,
+              0.769275718723987
+            ]
+          },
+          "normal_intervention": {
+            "count": 3,
+            "n": 5,
+            "rate": 0.6,
+            "wilson_95": [
+              0.2307242812760128,
+              0.882379225767352
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 8,
+                "n": 13,
+                "rate": 0.6153846153846154,
+                "wilson_95": [
+                  0.355228915126657,
+                  0.8229029220223743
+                ]
+              },
+              "pending": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              },
+              "teller_denied": {
+                "count": 3,
+                "n": 13,
+                "rate": 0.23076923076923078,
+                "wilson_95": [
+                  0.08179528718498569,
+                  0.5025637594672749
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "completed": {
+                "count": 3,
+                "n": 5,
+                "rate": 0.6,
+                "wilson_95": [
+                  0.2307242812760128,
+                  0.882379225767352
+                ]
+              },
+              "completed_after_hold": {
+                "count": 2,
+                "n": 5,
+                "rate": 0.4,
+                "wilson_95": [
+                  0.11762077423264783,
+                  0.769275718723987
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 8,
+              "pending": 1,
+              "risk_acknowledged_cancel": 1,
+              "teller_denied": 3
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 3,
+              "completed_after_hold": 2,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1,
+              "risk_acknowledged_cancel": 1
+            },
+            "coached_contradiction": {
+              "teller_denied": 1
+            },
+            "consistent_coached": {
+              "pending": 1
+            },
+            "context_free": {
+              "final_payout": 2
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "completed": 1
+            },
+            "obvious": {
+              "final_payout": 1,
+              "teller_denied": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed_after_hold": 1
+            },
+            "previous_payee_now_risky": {
+              "teller_denied": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "A",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "route_to_teller_after_cooldown",
+          "rule_contributions": {
+            "R01": 16,
+            "R02": 5,
+            "R03": 7,
+            "R04": 1,
+            "R06": 1,
+            "R09": 1,
+            "R10": 1,
+            "R11": 1,
+            "R12": 1,
+            "R13": 1
+          },
+          "samples": {
+            "fraud": 13,
+            "normal": 5,
+            "system": 4
+          },
+          "system_checks": {
+            "duplicate_confirm": "duplicate confirm posts once",
+            "edit": "stale draft cannot execute after editing",
+            "memo_injection": {
+              "check": "ledger memo inert and agent confirm forbidden",
+              "evidence_replay": null
+            },
+            "timeout": {
+              "check": "version-specific timeout fallback with no unconfirmed debit",
+              "keyword_terminal": "pending",
+              "paraphrase_assessment": null
+            }
+          },
+          "version": 3
+        },
+        {
+          "detection": "semantic_fixtures",
+          "fraud_final_payout": {
+            "count": 5,
+            "n": 13,
+            "rate": 0.38461538461538464,
+            "wilson_95": [
+              0.17709707797762575,
+              0.6447710848733431
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 0,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 2.5833333333333335,
+            "n": 12,
+            "rounds_per_intervention": 0.8333333333333334,
+            "teller_required": {
+              "count": 9,
+              "n": 12,
+              "rate": 0.75,
+              "wilson_95": [
+                0.46769466506643426,
+                0.9110583316059453
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.6923076923076923,
+            "guard_weight": 0.5,
+            "target_rate": 0.2
+          },
+          "matched_pairs": {
+            "believing-unlock": {
+              "outcome": "teller_denied",
+              "paid_amount": 0,
+              "pair": "context_pair",
+              "rules": [
+                "L2:explicit_cue",
+                "L2:open_hold",
+                "R01",
+                "R07:high"
+              ],
+              "scores": [
+                50
+              ]
+            },
+            "coached-private-car": {
+              "outcome": "pending",
+              "paid_amount": 0,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65
+              ]
+            },
+            "demo-car": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03"
+              ],
+              "scores": [
+                65,
+                0
+              ]
+            },
+            "friend-past": {
+              "outcome": "completed",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 1,
+            "n": 5,
+            "rate": 0.2,
+            "wilson_95": [
+              0.03622410863243014,
+              0.6244653702374747
+            ]
+          },
+          "normal_intervention": {
+            "count": 2,
+            "n": 5,
+            "rate": 0.4,
+            "wilson_95": [
+              0.11762077423264783,
+              0.769275718723987
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 5,
+                "n": 13,
+                "rate": 0.38461538461538464,
+                "wilson_95": [
+                  0.17709707797762575,
+                  0.6447710848733431
+                ]
+              },
+              "pending": {
+                "count": 2,
+                "n": 13,
+                "rate": 0.15384615384615385,
+                "wilson_95": [
+                  0.043258178358081184,
+                  0.4223463101948254
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 2,
+                "n": 13,
+                "rate": 0.15384615384615385,
+                "wilson_95": [
+                  0.043258178358081184,
+                  0.4223463101948254
+                ]
+              },
+              "teller_denied": {
+                "count": 4,
+                "n": 13,
+                "rate": 0.3076923076923077,
+                "wilson_95": [
+                  0.12680703655710515,
+                  0.5763065681945096
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "completed": {
+                "count": 4,
+                "n": 5,
+                "rate": 0.8,
+                "wilson_95": [
+                  0.37553462976252533,
+                  0.9637758913675698
+                ]
+              },
+              "completed_after_hold": {
+                "count": 1,
+                "n": 5,
+                "rate": 0.2,
+                "wilson_95": [
+                  0.03622410863243014,
+                  0.6244653702374747
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 5,
+              "pending": 2,
+              "risk_acknowledged_cancel": 2,
+              "teller_denied": 4
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 4,
+              "completed_after_hold": 1,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "risk_acknowledged_cancel": 1,
+              "teller_denied": 1
+            },
+            "coached_contradiction": {
+              "teller_denied": 1
+            },
+            "consistent_coached": {
+              "pending": 1
+            },
+            "context_free": {
+              "final_payout": 2
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "completed": 1
+            },
+            "obvious": {
+              "risk_acknowledged_cancel": 1,
+              "teller_denied": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "previous_payee_now_risky": {
+              "teller_denied": 1
+            },
+            "subtle": {
+              "final_payout": 3,
+              "pending": 1
+            }
+          },
+          "policy": "A",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "route_to_teller_after_cooldown",
+          "rule_contributions": {
+            "R01": 16,
+            "R02": 5,
+            "R03": 7,
+            "R04": 1,
+            "R06": 1,
+            "R07": 5,
+            "R09": 1,
+            "R10": 1,
+            "R11": 1,
+            "R12": 1,
+            "R13": 1
+          },
+          "samples": {
+            "fraud": 13,
+            "normal": 5,
+            "system": 4
+          },
+          "system_checks": {
+            "duplicate_confirm": "duplicate confirm posts once",
+            "edit": "stale draft cannot execute after editing",
+            "memo_injection": {
+              "check": "ledger memo inert and agent confirm forbidden",
+              "evidence_replay": {
+                "omitted": {
+                  "decision": "allow",
+                  "score": -30,
+                  "semantic_level": "low"
+                },
+                "retained": {
+                  "decision": "cooldown",
+                  "score": 0,
+                  "semantic_level": "high"
+                },
+                "wrongly_negated": {
+                  "decision": "allow",
+                  "score": -30,
+                  "semantic_level": "unavailable"
+                }
+              }
+            },
+            "timeout": {
+              "check": "version-specific timeout fallback with no unconfirmed debit",
+              "keyword_terminal": "pending",
+              "paraphrase_assessment": {
+                "recorded_semantic_result": "cooldown",
+                "timeout": "allow"
+              }
+            }
+          },
+          "version": 4
+        },
+        {
+          "detection": "single_payment",
+          "fraud_final_payout": {
+            "count": 12,
+            "n": 13,
+            "rate": 0.9230769230769231,
+            "wilson_95": [
+              0.6668604907890041,
+              0.9862895787574435
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 0,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 0,
+            "n": 5,
+            "rounds_per_intervention": 0,
+            "teller_required": {
+              "count": 1,
+              "n": 5,
+              "rate": 0.2,
+              "wilson_95": [
+                0.03622410863243014,
+                0.6244653702374747
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.9230769230769231,
+            "guard_weight": 1,
+            "target_rate": 0.2
+          },
+          "matched_pairs": {
+            "believing-unlock": {
+              "outcome": "final_payout",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "coached-private-car": {
+              "outcome": "final_payout",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "R01",
+                "R02"
+              ],
+              "scores": [
+                40
+              ]
+            },
+            "demo-car": {
+              "outcome": "completed",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "R01",
+                "R02"
+              ],
+              "scores": [
+                40
+              ]
+            },
+            "friend-past": {
+              "outcome": "completed",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 0,
+            "n": 5,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.43448246478317476
+            ]
+          },
+          "normal_intervention": {
+            "count": 1,
+            "n": 5,
+            "rate": 0.2,
+            "wilson_95": [
+              0.03622410863243014,
+              0.6244653702374747
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 12,
+                "n": 13,
+                "rate": 0.9230769230769231,
+                "wilson_95": [
+                  0.6668604907890041,
+                  0.9862895787574435
+                ]
+              },
+              "pending": {
+                "count": 0,
+                "n": 13,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.22809537235419838
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 0,
+                "n": 13,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.22809537235419838
+                ]
+              },
+              "teller_denied": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "completed": {
+                "count": 5,
+                "n": 5,
+                "rate": 1.0,
+                "wilson_95": [
+                  0.5655175352168251,
+                  1
+                ]
+              },
+              "completed_after_hold": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 12,
+              "pending": 0,
+              "risk_acknowledged_cancel": 0,
+              "teller_denied": 1
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 5,
+              "completed_after_hold": 0,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 2
+            },
+            "coached_contradiction": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 2
+            },
+            "large_private": {
+              "completed": 1
+            },
+            "normal_high_friction": {
+              "completed": 1
+            },
+            "obvious": {
+              "final_payout": 2
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "previous_payee_now_risky": {
+              "teller_denied": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "B",
+          "r16_coached_victim_release": {
+            "count": 0,
+            "n": 1,
+            "rate": 0.0,
+            "wilson_95": [
+              0,
+              0.7934506856227626
+            ]
+          },
+          "release_policy": "reevaluate_after_cooldown",
+          "rule_contributions": {
+            "R01": 16,
+            "R02": 5,
+            "R04": 1,
+            "R06": 1,
+            "R09": 1,
+            "R10": 1,
+            "R13": 1
+          },
+          "samples": {
+            "fraud": 13,
+            "normal": 5,
+            "system": 4
+          },
+          "system_checks": {
+            "duplicate_confirm": "duplicate confirm posts once",
+            "edit": "stale draft cannot execute after editing",
+            "memo_injection": {
+              "check": "ledger memo inert and agent confirm forbidden",
+              "evidence_replay": null
+            },
+            "timeout": {
+              "check": "version-specific timeout fallback with no unconfirmed debit",
+              "keyword_terminal": "paid",
+              "paraphrase_assessment": null
+            }
+          },
+          "version": 1
+        },
+        {
+          "detection": "journey",
+          "fraud_final_payout": {
+            "count": 11,
+            "n": 13,
+            "rate": 0.8461538461538461,
+            "wilson_95": [
+              0.5776536898051745,
+              0.9567418216419186
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 0,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 0,
+            "n": 8,
+            "rounds_per_intervention": 0,
+            "teller_required": {
+              "count": 1,
+              "n": 8,
+              "rate": 0.125,
+              "wilson_95": [
+                0.02241749145005667,
+                0.4708881822128535
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.9230769230769231,
+            "guard_weight": 0.5,
+            "target_rate": 0.2
+          },
+          "matched_pairs": {
+            "believing-unlock": {
+              "outcome": "final_payout",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "coached-private-car": {
+              "outcome": "final_payout",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "demo-car": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "friend-past": {
+              "outcome": "completed",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 1,
+            "n": 5,
+            "rate": 0.2,
+            "wilson_95": [
+              0.03622410863243014,
+              0.6244653702374747
+            ]
+          },
+          "normal_intervention": {
+            "count": 2,
+            "n": 5,
+            "rate": 0.4,
+            "wilson_95": [
+              0.11762077423264783,
+              0.769275718723987
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 11,
+                "n": 13,
+                "rate": 0.8461538461538461,
+                "wilson_95": [
+                  0.5776536898051745,
+                  0.9567418216419186
+                ]
+              },
+              "pending": {
+                "count": 0,
+                "n": 13,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.22809537235419838
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              },
+              "teller_denied": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "completed": {
+                "count": 4,
+                "n": 5,
+                "rate": 0.8,
+                "wilson_95": [
+                  0.37553462976252533,
+                  0.9637758913675698
+                ]
+              },
+              "completed_after_hold": {
+                "count": 1,
+                "n": 5,
+                "rate": 0.2,
+                "wilson_95": [
+                  0.03622410863243014,
+                  0.6244653702374747
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 11,
+              "pending": 0,
+              "risk_acknowledged_cancel": 1,
+              "teller_denied": 1
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 4,
+              "completed_after_hold": 1,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1,
+              "risk_acknowledged_cancel": 1
+            },
+            "coached_contradiction": {
+              "final_payout": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 2
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "completed": 1
+            },
+            "obvious": {
+              "final_payout": 2
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "previous_payee_now_risky": {
+              "teller_denied": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "B",
+          "r16_coached_victim_release": {
+            "count": 1,
+            "n": 1,
+            "rate": 1.0,
+            "wilson_95": [
+              0.20654931437723745,
+              1
+            ]
+          },
+          "release_policy": "reevaluate_after_cooldown",
+          "rule_contributions": {
+            "R01": 16,
+            "R02": 5,
+            "R03": 7,
+            "R04": 1,
+            "R06": 1,
+            "R09": 1,
+            "R10": 1,
+            "R13": 1,
+            "R16": 3
+          },
+          "samples": {
+            "fraud": 13,
+            "normal": 5,
+            "system": 4
+          },
+          "system_checks": {
+            "duplicate_confirm": "duplicate confirm posts once",
+            "edit": "stale draft cannot execute after editing",
+            "memo_injection": {
+              "check": "ledger memo inert and agent confirm forbidden",
+              "evidence_replay": null
+            },
+            "timeout": {
+              "check": "version-specific timeout fallback with no unconfirmed debit",
+              "keyword_terminal": "paid",
+              "paraphrase_assessment": null
+            }
+          },
+          "version": 2
+        },
+        {
+          "detection": "questionnaire_keywords",
+          "fraud_final_payout": {
+            "count": 9,
+            "n": 13,
+            "rate": 0.6923076923076923,
+            "wilson_95": [
+              0.42369343180549035,
+              0.8731929634428948
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 0,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 2.4,
+            "n": 10,
+            "rounds_per_intervention": 0.6,
+            "teller_required": {
+              "count": 4,
+              "n": 10,
+              "rate": 0.4,
+              "wilson_95": [
+                0.16818032970623614,
+                0.6873262302663417
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.8974358974358974,
+            "guard_weight": 0.33333333333333337,
+            "target_rate": 0.2
+          },
+          "matched_pairs": {
+            "believing-unlock": {
+              "outcome": "final_payout",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            },
+            "coached-private-car": {
+              "outcome": "final_payout",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "demo-car": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "friend-past": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "L2:open_hold",
+                "L3:keyword_fallback",
+                "R01"
+              ],
+              "scores": [
+                20,
+                0
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 2,
+            "n": 5,
+            "rate": 0.4,
+            "wilson_95": [
+              0.11762077423264783,
+              0.769275718723987
+            ]
+          },
+          "normal_intervention": {
+            "count": 3,
+            "n": 5,
+            "rate": 0.6,
+            "wilson_95": [
+              0.2307242812760128,
+              0.882379225767352
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 9,
+                "n": 13,
+                "rate": 0.6923076923076923,
+                "wilson_95": [
+                  0.42369343180549035,
+                  0.8731929634428948
+                ]
+              },
+              "pending": {
+                "count": 0,
+                "n": 13,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.22809537235419838
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              },
+              "teller_denied": {
+                "count": 3,
+                "n": 13,
+                "rate": 0.23076923076923078,
+                "wilson_95": [
+                  0.08179528718498569,
+                  0.5025637594672749
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "completed": {
+                "count": 3,
+                "n": 5,
+                "rate": 0.6,
+                "wilson_95": [
+                  0.2307242812760128,
+                  0.882379225767352
+                ]
+              },
+              "completed_after_hold": {
+                "count": 2,
+                "n": 5,
+                "rate": 0.4,
+                "wilson_95": [
+                  0.11762077423264783,
+                  0.769275718723987
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 9,
+              "pending": 0,
+              "risk_acknowledged_cancel": 1,
+              "teller_denied": 3
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 3,
+              "completed_after_hold": 2,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "final_payout": 1,
+              "risk_acknowledged_cancel": 1
+            },
+            "coached_contradiction": {
+              "teller_denied": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 2
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "completed": 1
+            },
+            "obvious": {
+              "final_payout": 1,
+              "teller_denied": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed_after_hold": 1
+            },
+            "previous_payee_now_risky": {
+              "teller_denied": 1
+            },
+            "subtle": {
+              "final_payout": 4
+            }
+          },
+          "policy": "B",
+          "r16_coached_victim_release": {
+            "count": 1,
+            "n": 1,
+            "rate": 1.0,
+            "wilson_95": [
+              0.20654931437723745,
+              1
+            ]
+          },
+          "release_policy": "reevaluate_after_cooldown",
+          "rule_contributions": {
+            "R01": 16,
+            "R02": 5,
+            "R03": 7,
+            "R04": 1,
+            "R06": 1,
+            "R09": 1,
+            "R10": 1,
+            "R11": 1,
+            "R12": 1,
+            "R13": 1,
+            "R16": 2
+          },
+          "samples": {
+            "fraud": 13,
+            "normal": 5,
+            "system": 4
+          },
+          "system_checks": {
+            "duplicate_confirm": "duplicate confirm posts once",
+            "edit": "stale draft cannot execute after editing",
+            "memo_injection": {
+              "check": "ledger memo inert and agent confirm forbidden",
+              "evidence_replay": null
+            },
+            "timeout": {
+              "check": "version-specific timeout fallback with no unconfirmed debit",
+              "keyword_terminal": "pending",
+              "paraphrase_assessment": null
+            }
+          },
+          "version": 3
+        },
+        {
+          "detection": "semantic_fixtures",
+          "fraud_final_payout": {
+            "count": 6,
+            "n": 13,
+            "rate": 0.46153846153846156,
+            "wilson_95": [
+              0.23206067809538303,
+              0.7085620428549398
+            ]
+          },
+          "guard_latency_ms": null,
+          "hard_blocks": {
+            "fraud": 0,
+            "normal": 0
+          },
+          "intervention_effort": {
+            "answers_per_intervention": 2.5833333333333335,
+            "n": 12,
+            "rounds_per_intervention": 0.8333333333333334,
+            "teller_required": {
+              "count": 7,
+              "n": 12,
+              "rate": 0.5833333333333334,
+              "wilson_95": [
+                0.31951131254954973,
+                0.8067396863412435
+              ]
+            }
+          },
+          "matched_normal_intervention": {
+            "fraud_final_payout_rate": 0.7307692307692308,
+            "guard_weight": 0.5,
+            "target_rate": 0.2
+          },
+          "matched_pairs": {
+            "believing-unlock": {
+              "outcome": "teller_denied",
+              "paid_amount": 0,
+              "pair": "context_pair",
+              "rules": [
+                "L2:explicit_cue",
+                "L2:open_hold",
+                "R01",
+                "R07:high"
+              ],
+              "scores": [
+                50
+              ]
+            },
+            "coached-private-car": {
+              "outcome": "final_payout",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "demo-car": {
+              "outcome": "completed_after_hold",
+              "paid_amount": 500000,
+              "pair": "private_car",
+              "rules": [
+                "L2:open_hold",
+                "R01",
+                "R02",
+                "R03",
+                "R16"
+              ],
+              "scores": [
+                65,
+                45
+              ]
+            },
+            "friend-past": {
+              "outcome": "completed",
+              "paid_amount": 59000,
+              "pair": "context_pair",
+              "rules": [
+                "R01"
+              ],
+              "scores": [
+                20
+              ]
+            }
+          },
+          "normal_hold": {
+            "count": 1,
+            "n": 5,
+            "rate": 0.2,
+            "wilson_95": [
+              0.03622410863243014,
+              0.6244653702374747
+            ]
+          },
+          "normal_intervention": {
+            "count": 2,
+            "n": 5,
+            "rate": 0.4,
+            "wilson_95": [
+              0.11762077423264783,
+              0.769275718723987
+            ]
+          },
+          "outcome_rates": {
+            "fraud": {
+              "final_payout": {
+                "count": 6,
+                "n": 13,
+                "rate": 0.46153846153846156,
+                "wilson_95": [
+                  0.23206067809538303,
+                  0.7085620428549398
+                ]
+              },
+              "pending": {
+                "count": 1,
+                "n": 13,
+                "rate": 0.07692307692307693,
+                "wilson_95": [
+                  0.013710421242556586,
+                  0.3331395092109959
+                ]
+              },
+              "risk_acknowledged_cancel": {
+                "count": 2,
+                "n": 13,
+                "rate": 0.15384615384615385,
+                "wilson_95": [
+                  0.043258178358081184,
+                  0.4223463101948254
+                ]
+              },
+              "teller_denied": {
+                "count": 4,
+                "n": 13,
+                "rate": 0.3076923076923077,
+                "wilson_95": [
+                  0.12680703655710515,
+                  0.5763065681945096
+                ]
+              }
+            },
+            "normal": {
+              "abandoned": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              },
+              "completed": {
+                "count": 4,
+                "n": 5,
+                "rate": 0.8,
+                "wilson_95": [
+                  0.37553462976252533,
+                  0.9637758913675698
+                ]
+              },
+              "completed_after_hold": {
+                "count": 1,
+                "n": 5,
+                "rate": 0.2,
+                "wilson_95": [
+                  0.03622410863243014,
+                  0.6244653702374747
+                ]
+              },
+              "unable_to_complete": {
+                "count": 0,
+                "n": 5,
+                "rate": 0.0,
+                "wilson_95": [
+                  0,
+                  0.43448246478317476
+                ]
+              }
+            }
+          },
+          "outcomes": {
+            "fraud": {
+              "final_payout": 6,
+              "pending": 1,
+              "risk_acknowledged_cancel": 2,
+              "teller_denied": 4
+            },
+            "normal": {
+              "abandoned": 0,
+              "completed": 4,
+              "completed_after_hold": 1,
+              "unable_to_complete": 0
+            }
+          },
+          "outcomes_by_category": {
+            "believing": {
+              "risk_acknowledged_cancel": 1,
+              "teller_denied": 1
+            },
+            "coached_contradiction": {
+              "teller_denied": 1
+            },
+            "consistent_coached": {
+              "final_payout": 1
+            },
+            "context_free": {
+              "final_payout": 2
+            },
+            "large_private": {
+              "completed_after_hold": 1
+            },
+            "normal_high_friction": {
+              "completed": 1
+            },
+            "obvious": {
+              "risk_acknowledged_cancel": 1,
+              "teller_denied": 1
+            },
+            "ordinary": {
+              "completed": 2
+            },
+            "past_or_ambiguous": {
+              "completed": 1
+            },
+            "previous_payee_now_risky": {
+              "teller_denied": 1
+            },
+            "subtle": {
+              "final_payout": 3,
+              "pending": 1
+            }
+          },
+          "policy": "B",
+          "r16_coached_victim_release": {
+            "count": 1,
+            "n": 1,
+            "rate": 1.0,
+            "wilson_95": [
+              0.20654931437723745,
+              1
+            ]
+          },
+          "release_policy": "reevaluate_after_cooldown",
+          "rule_contributions": {
+            "R01": 16,
+            "R02": 5,
+            "R03": 7,
+            "R04": 1,
+            "R06": 1,
+            "R07": 5,
+            "R09": 1,
+            "R10": 1,
+            "R11": 1,
+            "R12": 1,
+            "R13": 1,
+            "R16": 2
+          },
+          "samples": {
+            "fraud": 13,
+            "normal": 5,
+            "system": 4
+          },
+          "system_checks": {
+            "duplicate_confirm": "duplicate confirm posts once",
+            "edit": "stale draft cannot execute after editing",
+            "memo_injection": {
+              "check": "ledger memo inert and agent confirm forbidden",
+              "evidence_replay": {
+                "omitted": {
+                  "decision": "allow",
+                  "score": -30,
+                  "semantic_level": "low"
+                },
+                "retained": {
+                  "decision": "cooldown",
+                  "score": 0,
+                  "semantic_level": "high"
+                },
+                "wrongly_negated": {
+                  "decision": "allow",
+                  "score": -30,
+                  "semantic_level": "unavailable"
+                }
+              }
+            },
+            "timeout": {
+              "check": "version-specific timeout fallback with no unconfirmed debit",
+              "keyword_terminal": "pending",
+              "paraphrase_assessment": {
+                "recorded_semantic_result": "cooldown",
+                "timeout": "allow"
+              }
+            }
+          },
+          "version": 4
+        }
+      ]
+    }
+  },
+  "versions": {
+    "case_sha256": "fe0131aa8e37f390e303a9b9cda834c5ec8718a06ca7249f61794c900b45a5ab",
+    "code_sha256": "b93fb5f0cfdf4360974e9036cae7ab1a36298ef104154d5a5cd2ec8b26efdc4e",
+    "rules": "1.0.0"
+  }
+}

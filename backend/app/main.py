@@ -14,6 +14,7 @@ from .cases.router import router as cases_router
 from .core import db, seed
 from .demo.router import router as demo_router
 from .events import router as events_router, watch_cooldowns
+from .governance.router import router as governance_router
 from .llm import OpenAICredentialsError
 from .verify.router import router as verify_router
 
@@ -70,3 +71,4 @@ app.include_router(verify_router)
 app.include_router(demo_router)
 app.include_router(cases_router)
 app.include_router(events_router)
+app.include_router(governance_router)

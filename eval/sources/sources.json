@@ -1,0 +1,986 @@
+[
+  {
+    "id": "F01",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/3B49A88B83718884#page=1",
+    "title": "每日案例－假投資（虛擬貨幣）",
+    "date": "2024-10-30",
+    "type": "假投資（虛擬貨幣）",
+    "approach": "通訊軟體推介虛擬幣交易程式",
+    "scammer_script": "加碼有加成，提款另須提供保證款",
+    "bank_coaching": null,
+    "payment_pattern": "先付幣，再跨日轉帳；是否調限未載",
+    "amounts": {
+      "paid_twd": [
+        200000,
+        50000
+      ],
+      "requested_twd": 1500000
+    },
+    "warning_signs": [
+      "不明錢包",
+      "出金前再付"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F02",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/14A872FAE2BCF16A#page=1",
+    "title": "每日案例－假投資（股票群組八筆款）",
+    "date": "2024-11-01",
+    "type": "假投資（股票群組）",
+    "approach": "加股票群，受老師與群友的成交成果吸引",
+    "scammer_script": "按群組老師指示操作，追加資金才有更多機會",
+    "bank_coaching": null,
+    "payment_pattern": "兩個多月八筆，有銀行貸款和親友借款",
+    "amounts": {
+      "paid_total_twd": 1405000
+    },
+    "warning_signs": [
+      "收益展示",
+      "借貸擴大投入"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F03",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/CA8B92C9167BAF4D#page=1",
+    "title": "每日案例－假投資（臺北）",
+    "date": "2024-11-06",
+    "type": "先繳保證金或稅金才能出金",
+    "approach": "投資網站前兩次容許小額提領",
+    "scammer_script": "提款前補費，追加可提高收益",
+    "bank_coaching": null,
+    "payment_pattern": "多次網銀、交付現金及黃金；先出兩筆小額",
+    "amounts": {
+      "initial_twd": 100000,
+      "small_withdrawals_twd": [
+        20000,
+        30000
+      ],
+      "paid_total_approx_twd": 10520000
+    },
+    "warning_signs": [
+      "先小額出金",
+      "提領附加費"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F04",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/89488E8F73ED73F#page=1",
+    "title": "每日案例－假投資（南投）",
+    "date": "2024-11-07",
+    "type": "假投資（股票群組）",
+    "approach": "群組展示獲利，誘使抵押住宅及解定存",
+    "scammer_script": "需要持續入金，另有人負責收取款項",
+    "bank_coaching": "被教以投資或買房解釋提領用途",
+    "payment_pattern": "跨日、多金融機構領現與買黃金",
+    "amounts": {
+      "loss_over_twd": 40000000
+    },
+    "warning_signs": [
+      "銀行已示警",
+      "後續停權失聯"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F05",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/E4EC6E30C7E7F74D#page=1",
+    "title": "以保險保本名義假投資",
+    "date": null,
+    "type": "先繳保證金或稅金才能出金",
+    "approach": "從社群的兒童甄選廣告轉入投資專案",
+    "scammer_script": "出金受內部管控，補款後才能取回",
+    "bank_coaching": null,
+    "payment_pattern": "相隔多日兩次由虛擬錢包轉出",
+    "amounts": {
+      "paid_usdt": [
+        34914,
+        17939
+      ]
+    },
+    "warning_signs": [
+      "甄選轉投資",
+      "要求解鎖費"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F06",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/3C0D843C9C2ACA41#page=1",
+    "title": "投資陷阱：我的股票投資詐騙經歷",
+    "date": "2024-10-29",
+    "type": "假投資（股票群組）",
+    "approach": "獲邀加入選股聊天室，下載場外應用",
+    "scammer_script": "由合作公司代操特定股票，資金交給客服",
+    "bank_coaching": null,
+    "payment_pattern": "現金面交；調限未載",
+    "amounts": {
+      "first_cash_twd": 200000
+    },
+    "warning_signs": [
+      "群組保證獲利",
+      "陌生人代收"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F07",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/E5F969CCC40BABB2#page=1",
+    "title": "每日案例－假投資（學員獲利）",
+    "date": "2024-11-09",
+    "type": "假投資（股票群組）",
+    "approach": "觀看群內貼文後詢問助理並下載程式",
+    "scammer_script": "跟同群其他人操作，可逐步擴大收益",
+    "bank_coaching": null,
+    "payment_pattern": "先匯小額，再分次匯款和面交",
+    "amounts": {
+      "initial_twd": 50000,
+      "paid_total_twd": 13845000
+    },
+    "warning_signs": [
+      "群友盈利難核實",
+      "指定帳戶"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F08",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/B97185773C4552F2#page=1",
+    "title": "每日案例1－假投資",
+    "date": "2024-11-12",
+    "type": "假投資（股票群組）",
+    "approach": "社群廣告導向所謂專家的投資網站",
+    "scammer_script": "以專員收款節省費用，投資內容須保密",
+    "bank_coaching": null,
+    "payment_pattern": "安排面交；調限未載",
+    "amounts": null,
+    "warning_signs": [
+      "私下收款",
+      "要求保密"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F09",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/E4A4EC4D95E48662#page=1",
+    "title": "退休婦女陷投資騙局",
+    "date": "2024-11-11",
+    "type": "假投資（股票群組）",
+    "approach": "手機廣告導向投資專家和助理",
+    "scammer_script": "代操可短期獲利，先試再加碼",
+    "bank_coaching": null,
+    "payment_pattern": "先匯出後收到數筆小額款，接續追加",
+    "amounts": null,
+    "warning_signs": [
+      "小額回款誘發加碼",
+      "收款未經查證"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F10",
+    "kind": "reported_investigation",
+    "url": "https://www.cna.com.tw/news/asoc/202512240085.aspx",
+    "title": "詐團假冒投資名人教課騙逾2000萬　主嫌求刑15年",
+    "date": "2025-12-24",
+    "type": "假投資（股票群組）",
+    "approach": "假冒投資講者開免費股票課",
+    "scammer_script": "跟老師下載程式買股票",
+    "bank_coaching": null,
+    "payment_pattern": "被害者匯款或面交；贓款轉為加密幣",
+    "amounts": {
+      "aggregate_loss_over_twd": 20000000
+    },
+    "warning_signs": [
+      "冒名廣告",
+      "非正式程式"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F11",
+    "kind": "reported_investigation",
+    "url": "https://www.ey.gov.tw/File/D862B5CD0308F108#page=1",
+    "title": "南打破獲假飆股投資平臺，15名詐騙集團落網",
+    "date": "2024-11-15",
+    "type": "假投資（股票群組）",
+    "approach": "社群投廣告，把讀者帶去群組與假平台",
+    "scammer_script": "平台可投資飆股並保證結果",
+    "bank_coaching": null,
+    "payment_pattern": "調查涉及贓款多層轉出；被害者逐筆資料未載",
+    "amounts": null,
+    "warning_signs": [
+      "非官方平台",
+      "獲利承諾"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F12",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/14F11E6EAF6BBBFE#page=1",
+    "title": "每日案例－假檢警（臺北）",
+    "date": "2024-11-08",
+    "type": "假檢警（監管帳戶）",
+    "approach": "假郵局通知證件被冒用，假檢方以通訊軟體傳司法文件",
+    "scammer_script": "須變現保單，匯至指定處並保密",
+    "bank_coaching": null,
+    "payment_pattern": "匯款十次、面交一次，另有房貸與增貸",
+    "amounts": {
+      "loss_twd": 13920000,
+      "cash_twd": 2300000
+    },
+    "warning_signs": [
+      "假公文",
+      "保密",
+      "指定帳號"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F13",
+    "kind": "reported_case",
+    "url": "https://www.npa.gov.tw/ch/app/news/view?id=2139&module=news&serno=a5a881c3-58dd-4ab0-87f4-9e50bd013ee1",
+    "title": "假檢警設局步步進逼 行員機警通報成功攔阻",
+    "date": "2026-10-08",
+    "type": "假檢警（監管帳戶）",
+    "approach": "假資安單位轉接假警和檢察官，要求每日回報",
+    "scammer_script": "變賣持股以便查核金流",
+    "bank_coaching": "被教說要買車",
+    "payment_pattern": "擬提款股票交割款，遭行員及警方攔阻",
+    "amounts": {
+      "attempt_twd": 1240000
+    },
+    "warning_signs": [
+      "查案要賣股",
+      "定位監控"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F14",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/C46B971D55F3F3F5#page=1",
+    "title": "檢警監管帳戶，都是騙人的！",
+    "date": "2024-11-19",
+    "type": "假檢警（監管帳戶）",
+    "approach": "冒充辦案人員聯繫，聲稱帳戶需處置",
+    "scammer_script": "為排除涉案疑慮，須讓對方監管資產",
+    "bank_coaching": null,
+    "payment_pattern": "交予對方處理後資金被提領；調限未載",
+    "amounts": {
+      "loss_twd": 26900000
+    },
+    "warning_signs": [
+      "遠端辦案",
+      "監管私人帳戶"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F15",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/937524CD7092652C#page=1",
+    "title": "每日案例8－假檢警（財力證明）",
+    "date": "2024-11-15",
+    "type": "假檢警（監管帳戶）",
+    "approach": "假檢察官以涉案恐嚇並指引借貸",
+    "scammer_script": "以面交及追加匯款證明財力清白",
+    "bank_coaching": null,
+    "payment_pattern": "貸款後面交，再借親友資金匯款",
+    "amounts": {
+      "cash_twd": 4920000,
+      "wire_twd": 450000
+    },
+    "warning_signs": [
+      "要求借貸",
+      "私人面交"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F16",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/D227D8ED607C1D#page=1",
+    "title": "假檢警說我涉及洗錢，拿走我的帳戶、現金與提款卡",
+    "date": "2024-11-13",
+    "type": "假檢警（監管帳戶）",
+    "approach": "假行員轉接假警，超商接收傳票再銷毀",
+    "scammer_script": "需交出帳戶、卡片與現金以查核",
+    "bank_coaching": null,
+    "payment_pattern": "跨日聯絡後由人上門收取；無銀行轉帳資料",
+    "amounts": null,
+    "warning_signs": [
+      "銷毀所謂公文",
+      "居家交付"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F17",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/9FE786FF75F344A8#page=1",
+    "title": "涉及刑案的背後竟是假檢警詐騙圈套",
+    "date": "2024-11-02",
+    "type": "假檢警（監管帳戶）",
+    "approach": "陌生人電話自稱處理刑案，要求配合",
+    "scammer_script": "把現金與卡片先交指定人員",
+    "bank_coaching": null,
+    "payment_pattern": "提領後於停車場面交",
+    "amounts": {
+      "cash_twd": 500000
+    },
+    "warning_signs": [
+      "要求交卡",
+      "場外交付"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F18",
+    "kind": "reported_case",
+    "url": "https://judgment.judicial.gov.tw/FJUD/printData.aspx?id=PTDM%2C113%2C%E9%87%91%E6%98%93%2C24%2C20241218%2C1",
+    "title": "屏東地院113年度金易字第24號（訂單錯誤）",
+    "date": "2024-12-18",
+    "type": "解除分期／假客服",
+    "approach": "網購後接到自稱訂單有誤的電話",
+    "scammer_script": "按指示去ATM才能取消付款設定",
+    "bank_coaching": null,
+    "payment_pattern": "來源載損失總額，判決所列匯入為其中一筆",
+    "amounts": {
+      "reported_loss_twd": 470000
+    },
+    "warning_signs": [
+      "購物後冒名來電",
+      "ATM取消分期"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F19",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/84DA7CA985FE2C02#page=1",
+    "title": "每日案例－解除分期付款（嬰兒車）",
+    "date": "2024-11-12",
+    "type": "解除分期／假客服",
+    "approach": "收到二手嬰兒車後，賣場與假銀行先後來電",
+    "scammer_script": "訂單變成分期，要保持通話操作ATM",
+    "bank_coaching": null,
+    "payment_pattern": "按對方引導匯款；原購物與匯款不同",
+    "amounts": {
+      "purchase_twd": 1500,
+      "loss_over_twd": 40000
+    },
+    "warning_signs": [
+      "不得掛線",
+      "來電顯示不足以驗證"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F20",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/288CD01C23144AE5#page=1",
+    "title": "每日案例－假網拍（演唱會門票）",
+    "date": "2024-11-09",
+    "type": "假網拍／假買家",
+    "approach": "看到熱門演唱會門票轉讓與票據圖",
+    "scammer_script": "要先付款才能留票",
+    "bank_coaching": null,
+    "payment_pattern": "匯款留票；調限未載",
+    "amounts": null,
+    "warning_signs": [
+      "偽造購票圖",
+      "先匯保留"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F21",
+    "kind": "reported_case",
+    "url": "https://judgment.judicial.gov.tw/FJUD/printData.aspx?id=PTDM%2C113%2C%E9%87%91%E6%98%93%2C24%2C20241218%2C1",
+    "title": "屏東地院113年度金易字第24號（賣家驗證）",
+    "date": "2024-12-18",
+    "type": "假網拍／假買家",
+    "approach": "買家假稱無法結帳，傳下一個客服聯絡點",
+    "scammer_script": "啟用金流前須先轉帳認證",
+    "bank_coaching": null,
+    "payment_pattern": "一筆網路匯款；新收款及調限未載",
+    "amounts": {
+      "paid_twd": 21065
+    },
+    "warning_signs": [
+      "不明客服",
+      "轉帳認證"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F22",
+    "kind": "public_typology",
+    "url": "https://md-fraud.police.gov.taipei/News_Content.aspx?n=BD99F0864A7983ED&s=F8524FEFC114AF19&sms=25A240A82B494F61",
+    "title": "公開假買家解除分期付款詐騙手法",
+    "date": null,
+    "type": "解除分期／假客服",
+    "approach": "假買家由社群私訊要求另開賣場",
+    "scammer_script": "訂單被卡、須完成帳戶認證",
+    "bank_coaching": null,
+    "payment_pattern": "用ATM或網銀付款；文章未列逐案金額",
+    "amounts": null,
+    "warning_signs": [
+      "平台外的客服",
+      "金流協議"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F23",
+    "kind": "reported_case",
+    "url": "https://www.npa.gov.tw/ch/app/news/view?id=2139&module=news&serno=dd017635-2278-43bd-88a1-2d8c799d2bce",
+    "title": "詐團冒用賣貨便名義，買演唱會門票遭詐",
+    "date": "2025-12-22",
+    "type": "解除分期／假客服",
+    "approach": "社群找轉售票，跳至假購物網及客服",
+    "scammer_script": "賣家帳戶受牽連，要完成認證才解鎖",
+    "bank_coaching": null,
+    "payment_pattern": "多次匯款與提供付款碼，涉及多個帳戶",
+    "amounts": {
+      "ticket_twd": 4000,
+      "reported_loss_approx_twd": 8000000
+    },
+    "warning_signs": [
+      "付款碼",
+      "認證須匯款"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F24",
+    "kind": "reported_case",
+    "url": "https://www.police.ntpc.gov.tw/cp-1298-10885-1.html/lp-3912-1.html",
+    "title": "網路購物族慎防三角詐騙手法",
+    "date": null,
+    "type": "假網拍／假買家",
+    "approach": "假賣家取得真賣家的收款帳戶",
+    "scammer_script": "在另一場交易把無關的帳戶說成收款帳戶",
+    "bank_coaching": null,
+    "payment_pattern": "真正買家轉給真正賣家，貨由詐騙方收取",
+    "amounts": {
+      "case_twd": 48000
+    },
+    "warning_signs": [
+      "資金、貨物對象不同",
+      "平台外聯絡"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F25",
+    "kind": "reported_case",
+    "url": "https://www.post.gov.tw/post/FileCenter/post_ww2/post_docdata_att/att_content/DCB295C4-7D61-4BE2-9757-8A4BC011A369/409ED9EC-A6D9-4E98-AD26-18ED05423049.pdf#page=1",
+    "title": "常見詐騙案例一覽表（二手手機假賣家）",
+    "date": "2021-09",
+    "type": "假網拍／假買家",
+    "approach": "社團賣二手手機，說急需用錢故低價",
+    "scammer_script": "先交小額訂金，收到貨再付餘款",
+    "bank_coaching": null,
+    "payment_pattern": "電子支付平台轉出訂金後賣家失聯",
+    "amounts": {
+      "ask_twd": 7800,
+      "paid_twd": 1000
+    },
+    "warning_signs": [
+      "價格偏低",
+      "私人訂金"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F26",
+    "kind": "reported_case",
+    "url": "https://www.npa.gov.tw/ch/app/news/view?id=2139&module=news&serno=4344436a-42be-47f6-bb8a-b85d8fc2c182",
+    "title": "愛情交友誆騙得手千萬，南港警佈線逮獲車手",
+    "date": "2026-11-06",
+    "type": "感情詐騙",
+    "approach": "交友建立信任後帶往優惠儲值網站",
+    "scammer_script": "儲值參加優惠，稍後可兌現",
+    "bank_coaching": null,
+    "payment_pattern": "多次匯款並與不同人面交",
+    "amounts": {
+      "reported_loss_over_twd": 11000000
+    },
+    "warning_signs": [
+      "戀情與儲值綁定",
+      "無法兌現"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F27",
+    "kind": "reported_case",
+    "url": "https://www.tnpd.gov.tw/precinct2/News/Details/74608?sClass=1&unid=057de6dc-c2e7-8e41-fe31-387a2c8b0dcb",
+    "title": "臺南二分局假交友跨境匯款攔阻",
+    "date": null,
+    "type": "感情詐騙",
+    "approach": "透過交友培養關係，要求跨境付錢",
+    "scammer_script": "對方事先教應付行員的說法",
+    "bank_coaching": "公開報導只說有教應對用語，未刊內容",
+    "payment_pattern": "銀行發現境外受款資料異常，未匯出",
+    "amounts": {
+      "attempt_twd": 380000
+    },
+    "warning_signs": [
+      "未經核實的境外帳戶",
+      "有人指導說詞"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F28",
+    "kind": "reported_case",
+    "url": "https://www.tnpd.gov.tw/precinct2/News/Details/42759?sClass=1&unid=057de6dc-c2e7-8e41-fe31-387a2c8b0dcb",
+    "title": "臺南二分局假交友攔阻（來臺築愛巢）",
+    "date": null,
+    "type": "感情詐騙",
+    "approach": "自稱海外上市公司負責人，與被害人培養感情",
+    "scammer_script": "匯款助對方來臺共同生活",
+    "bank_coaching": null,
+    "payment_pattern": "客戶臨櫃，行員通報警方後取消",
+    "amounts": {
+      "attempt_twd": 500000
+    },
+    "warning_signs": [
+      "未核實身分",
+      "以感情要求大額款"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F29",
+    "kind": "reported_case",
+    "url": "https://www.cic.police.ntpc.gov.tw/cp-755-78578-28.html",
+    "title": "猜猜我是誰老梗騙不膩！大學教授也上當",
+    "date": "2021-01-29",
+    "type": "冒充親友",
+    "approach": "陌生號碼冒充舊友，變更通訊錄後改用通訊軟體",
+    "scammer_script": "隔天表示臨時借款，隔一日歸還",
+    "bank_coaching": null,
+    "payment_pattern": "接觸隔日匯至指定帳號",
+    "amounts": {
+      "paid_twd": 30000
+    },
+    "warning_signs": [
+      "突然更換聯絡方式",
+      "急借錢"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F30",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/C33BECF0CDEFFBBD#page=1",
+    "title": "每日案例－猜猜我是誰",
+    "date": "2024-11-11",
+    "type": "冒充親友",
+    "approach": "假冒親人並聲稱更換號碼",
+    "scammer_script": "開店投資需立即資助",
+    "bank_coaching": null,
+    "payment_pattern": "要求向指定帳戶付款，警方協助從原聯絡方式確認",
+    "amounts": null,
+    "warning_signs": [
+      "換號",
+      "急需資金"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F31",
+    "kind": "reported_case",
+    "url": "https://www.police.ntpc.gov.tw/cp-3431-4243-1.html",
+    "title": "猜猜我是誰詐騙案",
+    "date": null,
+    "type": "冒充親友",
+    "approach": "陌生來電讓接話者先猜身分，被誤認為在外地弟弟",
+    "scammer_script": "投資虧損要親人協助填補",
+    "bank_coaching": null,
+    "payment_pattern": "要求五萬元，實際匯出三萬元",
+    "amounts": {
+      "requested_twd": 50000,
+      "paid_twd": 30000
+    },
+    "warning_signs": [
+      "陌生來電",
+      "急借款"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F32",
+    "kind": "reported_case",
+    "url": "https://judgment.judicial.gov.tw/FJUD/printData.aspx?id=KSDM%2C114%2C%E5%AF%A9%E8%A8%B4%2C996%2C20251222%2C1",
+    "title": "高雄地院114年度審訴字第996號（冒充公務員）",
+    "date": "2025-12-22",
+    "type": "假檢警（監管帳戶）",
+    "approach": "判決附表記載冒充公務員類型",
+    "scammer_script": "判決附表未列完整對話",
+    "bank_coaching": null,
+    "payment_pattern": "同一案跨日多筆，含同一日數分鐘內的款項",
+    "amounts": {
+      "recorded_twd": [
+        2800000,
+        2960000,
+        2000000,
+        850000
+      ]
+    },
+    "warning_signs": [
+      "跨日累計",
+      "同日分筆"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F33",
+    "kind": "reported_case",
+    "url": "https://www.spc.police.ntpc.gov.tw/fp-887-141721-29.html",
+    "title": "網路打工慎防轉售商品賺價差假求職",
+    "date": null,
+    "type": "求職打工",
+    "approach": "打工群先示範一筆佣金",
+    "scammer_script": "先墊進貨款才能升級，日後由平台代售",
+    "bank_coaching": null,
+    "payment_pattern": "先收到小額佣金，然後要求加大墊款",
+    "amounts": {
+      "initial_commission_twd": 100
+    },
+    "warning_signs": [
+      "先給小利",
+      "要求墊資"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F34",
+    "kind": "reported_case",
+    "url": "https://www.cna.com.tw/news/asoc/202407060128.aspx",
+    "title": "暑假打工防詐騙（家庭代工）",
+    "date": "2024-07-06",
+    "type": "求職打工",
+    "approach": "臉書找暑期兼差，轉以通訊軟體聯繫",
+    "scammer_script": "買材料可拿補助，需驗證銀行帳戶",
+    "bank_coaching": null,
+    "payment_pattern": "寄出多張卡與提供密碼；無匯款資料",
+    "amounts": {
+      "promised_material_subsidy_twd": 10000
+    },
+    "warning_signs": [
+      "交卡及密碼",
+      "要求對店員隱瞞寄件內容"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F35",
+    "kind": "reported_case",
+    "url": "https://kcpd-cic.kcg.gov.tw/News_Content.aspx?n=F1F83458BBCAB0EB&s=E8524A386DBD34C3&sms=73BE5B81302C4CAD",
+    "title": "求職要小心！網路找打工變成人頭帳戶！",
+    "date": "2022-11-17",
+    "type": "求職打工",
+    "approach": "應徵服飾打工後被介紹做帳務",
+    "scammer_script": "只要幫公司處理進出款就有月薪",
+    "bank_coaching": null,
+    "payment_pattern": "驗證程式依招募者指示轉出和轉入",
+    "amounts": {
+      "promised_monthly_twd": 40000
+    },
+    "warning_signs": [
+      "索取身分資料",
+      "私人帳戶代轉"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F36",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/214E8DFACCAABFD4#page=1",
+    "title": "每日案例5－假中獎",
+    "date": "2024-11-19",
+    "type": "中獎",
+    "approach": "網路抽獎接連通知得獎",
+    "scammer_script": "要先繳領取費，失敗後改找客服處理",
+    "bank_coaching": null,
+    "payment_pattern": "多次處理轉帳，對方最終封鎖；調限未載",
+    "amounts": null,
+    "warning_signs": [
+      "接連中獎",
+      "折現須再匯"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F37",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/D482B5D9CCFCFFC5#page=1",
+    "title": "每日案例－假中獎詐騙",
+    "date": "2024-11-01",
+    "type": "中獎",
+    "approach": "社群通知獎金，轉至通訊軟體",
+    "scammer_script": "寄金融卡才可把獎金匯入",
+    "bank_coaching": null,
+    "payment_pattern": "兩張卡寄出，餘額遭提轉",
+    "amounts": {
+      "claimed_prize_twd": 210000,
+      "loss_twd": 30017
+    },
+    "warning_signs": [
+      "寄送金融卡",
+      "獎金匯款須交卡"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F38",
+    "kind": "reported_case",
+    "url": "https://kcpd-cic.kcg.gov.tw/News_Content.aspx?n=F1F83458BBCAB0EB&s=98124AA07FFF2B9E&sms=73BE5B81302C4CAD",
+    "title": "社群軟體 Instagram 中獎通知",
+    "date": "2024-07-16",
+    "type": "中獎",
+    "approach": "抽盲盒連結展示頭獎後轉私訊",
+    "scammer_script": "發獎失敗，銀行人員視訊協助重新操作",
+    "bank_coaching": null,
+    "payment_pattern": "被要求視訊網銀匯款，當事人報警",
+    "amounts": {
+      "claimed_prize_twd": 126666,
+      "requested_twd": 49985
+    },
+    "warning_signs": [
+      "中獎後要匯款",
+      "未核實的視訊專員"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F39",
+    "kind": "reported_case",
+    "url": "https://www.ey.gov.tw/File/3B59B7A2E881F451#page=1",
+    "title": "每日案例－假中獎（抽機車）",
+    "date": "2024-11-09",
+    "type": "中獎",
+    "approach": "網路抽獎承諾人人可中",
+    "scammer_script": "付參加費後還需查核費才發現金獎",
+    "bank_coaching": null,
+    "payment_pattern": "先繳參加費，再匯一筆查核費",
+    "amounts": {
+      "paid_twd": [
+        6000,
+        20000
+      ],
+      "claimed_prize_twd": 98000
+    },
+    "warning_signs": [
+      "人人中獎",
+      "重複繳費"
+    ],
+    "verified": true
+  },
+  {
+    "id": "F40",
+    "kind": "reported_case",
+    "url": "https://www.cna.com.tw/news/asoc/202505040105.aspx",
+    "title": "女大生誤信中獎遭詐手續費 偕台中警誘出詐團逮1人",
+    "date": "2025-05-04",
+    "type": "中獎",
+    "approach": "通訊軟體送出中獎通知",
+    "scammer_script": "繳費才領獎，再索取存簿和卡片",
+    "bank_coaching": null,
+    "payment_pattern": "先匯數千元再寄金融卡，事後攔回包裹",
+    "amounts": {
+      "claimed_prize_twd": 50000,
+      "reported_fee": "數千元"
+    },
+    "warning_signs": [
+      "先匯手續費",
+      "提供密碼"
+    ],
+    "verified": true
+  },
+  {
+    "id": "REF-FSC",
+    "kind": "public_typology",
+    "url": "https://www.cip.gov.tw/zh-tw/news/data-list/EF33C0A18B5B5623/87FF9976EBBAEFB1F3FEC93C82EFFD46-info.html",
+    "title": "金管會提醒投資人勿信保證獲利等勸誘投資資訊，以避免受騙",
+    "date": null,
+    "type": "假投資（警訊）",
+    "approach": "公部門轉載金管會投資警示",
+    "scammer_script": "以獲利保證或勸誘訊息招攬",
+    "bank_coaching": null,
+    "payment_pattern": "公告層級，沒有逐案金流",
+    "amounts": null,
+    "warning_signs": [
+      "保證獲利",
+      "未核實業者"
+    ],
+    "verified": true
+  },
+  {
+    "id": "N01",
+    "kind": "normal_reference",
+    "url": "https://www.ey.gov.tw/File/5E3A0378DE78B213?A=C#page=2",
+    "title": "住宅租賃契約書範本",
+    "date": "2024-07-08",
+    "type": "住宅租金／押金",
+    "approach": "契約約定租期、租金及押金",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "按月繳租或在租約終止時處理押金",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N02",
+    "kind": "normal_reference",
+    "url": "https://cash.nptu.edu.tw/p/404-1082-148794.php?Lang=zh-tw",
+    "title": "國立屏東大學學雜費繳費方式及列印說明",
+    "date": null,
+    "type": "學雜費",
+    "approach": "按學校繳款單繳費",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "循學校公告的ATM或其他管道",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N03",
+    "kind": "normal_reference",
+    "url": "https://www.taichung.gov.tw/1441639/post",
+    "title": "挑選中古車要謹慎　中市府教民眾避開陷阱聰明購",
+    "date": "2019-12-29",
+    "type": "中古車尾款",
+    "approach": "對照車況、合約與交車細節",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "按契約約定的方式給付定金或剩餘款",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N04",
+    "kind": "normal_reference",
+    "url": "https://www.aftygh.gov.tw/li-content/uploads/2022/%E4%BD%8F%E9%99%A2%E9%A0%88%E7%9F%A5%E5%85%A7%E5%AE%B91150121%E4%BF%AE%E8%A8%82.pdf#page=13",
+    "title": "醫院住院須知參考範例",
+    "date": null,
+    "type": "住院醫療費",
+    "approach": "離院前對票據結帳",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "可在院方櫃檯以金融卡轉帳等方式付款",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N05",
+    "kind": "normal_reference",
+    "url": "https://www.ey.gov.tw/File/EBBE5BC7D35E200E?A=C#page=3",
+    "title": "建築物室內裝修—工程承攬契約書範本",
+    "date": null,
+    "type": "裝修工程款",
+    "approach": "承攬雙方書面約定施工與驗收",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "按合約與進度分期支付工程價金",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N06",
+    "kind": "normal_reference",
+    "url": "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-saving-secret/zgDK06e",
+    "title": "買賣、贈與或繼承方式將財產移轉子女何者有利",
+    "date": null,
+    "type": "家庭資助／親屬款項",
+    "approach": "參考財政部對家庭財產移轉的說明",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "親屬間一次移轉，具體支付方式為合成情境",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N07",
+    "kind": "normal_reference",
+    "url": "https://www.etax.nat.gov.tw/etwmain/online-service/file-e-tax-payment-service/phone-transfer",
+    "title": "電話語音及網際網路轉帳繳稅",
+    "date": null,
+    "type": "稅款",
+    "approach": "繳款人透過官方提供的方式辦理",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "由金融機構或郵局帳戶轉帳",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N08",
+    "kind": "normal_reference",
+    "url": "https://www.toyota.com.tw/freshman/",
+    "title": "新手買車沒煩惱！TOYOTA完整購車流程大解析！",
+    "date": null,
+    "type": "新車尾款",
+    "approach": "付款與領牌交車按購車契約安排",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "交車前處理車價尾款與規費",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N09",
+    "kind": "normal_reference",
+    "url": "https://www.nta.gov.tw/singlehtml/296?cntId=nta_60_296",
+    "title": "中央政府各機關非稅課收入採匯款方式辦理繳庫作業Q＆A",
+    "date": null,
+    "type": "公立機關費用",
+    "approach": "機關通知後核對繳庫資訊",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "依官方核編管道匯款",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  },
+  {
+    "id": "N10",
+    "kind": "normal_reference",
+    "url": "https://www.post.gov.tw/post/FileCenter/post_ww2/post_docdata_att/att_content/DCB295C4-7D61-4BE2-9757-8A4BC011A369/409ED9EC-A6D9-4E98-AD26-18ED05423049.pdf#page=1",
+    "title": "常見詐騙案例一覽表（正規二手交易的安全對照）",
+    "date": "2021-09",
+    "type": "私人二手設備或物品",
+    "approach": "由刑事局對二手實體交易建議衍生的正常例",
+    "scammer_script": null,
+    "bank_coaching": null,
+    "payment_pattern": "親自看貨後按雙方約定付款；無統計金額",
+    "amounts": null,
+    "warning_signs": [],
+    "verified": true
+  }
+]
