@@ -28,15 +28,20 @@ def test_guard_semantic_quote_must_appear_in_the_specified_message(updates):
     {"negated": True}, {"timeframe": "past"}, {"timeframe": "hypothetical"},
     {"relates_to_current_payment": "no"}, {"negated": True, "timeframe": "unclear"},
 ])
-def test_guard_semantic_negated_past_hypothetical_or_unrelated_ignored(updates):
-    assert compute_semantic_level(result(evidence(**updates)), [MESSAGE]) == ("unavailable", [], None)
+def test_guard_semantic_negated_past_hypothetical_or_unrelated_is_low(updates):
+    assert compute_semantic_level(result(evidence(**updates)), [MESSAGE]) == ("low", [], None)
+
+
+def test_guard_semantic_valid_unscored_evidence_with_a_dropped_quote_is_low():
+    raw = result(evidence(timeframe="past"), evidence(quote="保證倍增"))
+    assert compute_semantic_level(raw, [MESSAGE]) == ("low", [], None)
 
 
 @pytest.mark.parametrize("updates", [{"timeframe": "unclear"}, {"relates_to_current_payment": "unclear"}])
 def test_guard_semantic_unclear_gives_a_follow_up(updates):
     follow_up = "您說的投資跟這筆轉帳有關嗎？"
     raw = result(evidence(**updates), suggested_question=follow_up)
-    assert compute_semantic_level(raw, [MESSAGE]) == ("unavailable", [], follow_up)
+    assert compute_semantic_level(raw, [MESSAGE]) == ("low", [], follow_up)
 
 
 @pytest.mark.parametrize("feature", ["pay_to_withdraw", "supervised_account", "remote_instruction", "secrecy"])

@@ -133,8 +133,6 @@ def analyze(
         unavailable_reason = "no_valid_quotes"
     if unavailable_reason:
         level = "unavailable"
-    elif level == "unavailable":
-        unavailable_reason = "no_active_evidence"
 
     if screenshot is not None or unavailable_reason:
         with closing(db.connect()) as conn, db.atomic(conn):

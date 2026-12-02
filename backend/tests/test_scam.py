@@ -12,7 +12,7 @@ from app import scam
 from app.agent.loop import _model_messages
 from app.agent.router import get_runtime
 from app.agent.tools import AgentTools, ToolError
-from app.core import bank, db, seed
+from app.core import bank, clock, db, seed
 from app.llm import BedrockProvider, OpenAIProvider
 from app.main import app
 from app.schemas import SemanticResult
@@ -102,12 +102,22 @@ def test_scam_screenshot_ordinary_bill_is_low(client):
     assert result.level == "low" and not result.evidence
 
 
-def test_scam_screenshot_past_quoted_feature_is_retained_without_scoring(client):
-    provider = FakeProvider(f"朋友去年轉述：{PROFIT}",
-                            _evidence(PROFIT, timeframe="past", relates_to_current_payment="no"))
+@pytest.mark.parametrize(("transcription", "updates"), [
+    (f"朋友去年轉述：{PROFIT}", {"timeframe": "past", "relates_to_current_payment": "no"}),
+    (f"對方沒說{PROFIT}", {"negated": True}),
+], ids=["past", "negated"])
+def test_scam_screenshot_valid_unscored_evidence_is_low(client, transcription, updates):
+    provider = FakeProvider(transcription, _evidence(PROFIT, **updates))
     result = _screenshot(client, provider, 240)
-    assert len(result.evidence) == 1 and result.evidence[0].timeframe == "past"
-    assert result.level == "unavailable" and result.active_features == []
+    item, = result.evidence
+    assert item.quote == PROFIT and item.model_dump(include=set(updates)) == updates
+    assert result.level == "low" and result.active_features == []
+    assert result.analysis == "已擷取原文片段。"
+    with closing(db.connect()) as conn:
+        card = scam.build_card(result, now=clock.now(conn))
+        audit = conn.execute("SELECT 1 FROM audit_log WHERE action = 'scam_analysis_unavailable'").fetchone()
+    assert card.data["level"] == "low" and card.data["signs"] == []
+    assert audit is None
 
 
 @pytest.mark.parametrize("evidence", [

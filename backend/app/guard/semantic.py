@@ -52,12 +52,14 @@ def compute_semantic_level(
 ) -> tuple[SemanticLevel, list[Evidence], str | None]:
     messages = {message.id: message for message in conversation}
     kept: dict[str, Evidence] = {}
+    has_valid_evidence = False
     needs_clarification = False
     for evidence in result.evidence:
         message = messages.get(evidence.message_id)
         if (not evidence.feature.strip() or not evidence_source(message, evidence.speaker)
                 or not quote_matches(evidence.quote, message)):
             continue
+        has_valid_evidence = True
         if evidence.negated or evidence.relates_to_current_payment == "no":
             continue
         if evidence.timeframe in {"past", "hypothetical"}:
@@ -73,7 +75,7 @@ def compute_semantic_level(
     scoring_features = kept.keys() - INFORMATIONAL_FEATURES
     if scoring_features & STRONG_FEATURES or len(scoring_features) >= 2:
         level = "high"
-    elif result.evidence and not kept:
+    elif result.evidence and not has_valid_evidence:
         level = "unavailable"
     elif scoring_features:
         level = "medium"

@@ -51,8 +51,8 @@ def test_care_semantic_drops_invented_quotes_and_does_not_trust_llm_level():
 
 
 @pytest.mark.parametrize("text, expected", [
-    ("我朋友去年被叫去繳保證金才能出金。", "unavailable"),
-    ("對方說保證獲利，但我沒參加。", "unavailable"),
+    ("我朋友去年被叫去繳保證金才能出金。", "low"),
+    ("對方說保證獲利，但我沒參加。", "low"),
     ("對方要我繳保證金才能出金。", "high"),
     ("對方說想把投資賺的錢領回來，得先匯一筆押金。", "high"),
     ("我付裝潢公司的款。", "low"),
