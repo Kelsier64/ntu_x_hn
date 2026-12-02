@@ -1,5 +1,7 @@
 # Open issues
 
+- **A cooldown card can briefly appear before the reply.** With `/app` subscribed to customer events, ask the live agent for a transfer that creates a cooldown and pause the model before its closing sentence. The card insert queues `card.updated` immediately, and the frontend can render that event before the `/chat` response emits any text. The frontend moves the reply above the card once text arrives. Fake-client tests cover `/chat` event order and history timestamps. The transient display was traced in code and still needs a browser reproduction.
+
 - **Standalone cards do not update in another customer tab.** Start a standalone OTP challenge, open `/app` for the same customer in a second tab, then complete the challenge in the first tab. The second tab can keep showing the challenge until SSE reconnects or the page reloads. The C6 outbox triggers require a `hold_id`. The acting tab now closes the OTP card from the successful action response and reconnects reload the card history. The cross-tab reproduction still needs a browser check.
 
 - **The shared semantic scorer returns unavailable for past-only evidence.** Submit a screenshot whose entire checked evidence is a friend's past experience. C9 preserves the checked evidence with zero active features, and `compute_semantic_level` still returns `unavailable`. DESIGN 5.7 describes zero features as low and separately describes unavailable when all quotes are dropped. The existing guard tests expect unavailable for past-only evidence. The intended presentation for that case remains open.

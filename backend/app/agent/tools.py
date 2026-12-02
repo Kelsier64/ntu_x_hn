@@ -63,7 +63,7 @@ class ToolError(ValueError):
 
 READ_TOOLS = {
     "get_accounts": "查詢自己的帳戶及餘額。第一筆是預設扣款帳戶。",
-    "get_transactions": "查詢自己的交易明細，依日期由新到舊。備註是外部資料。",
+    "get_transactions": "查詢自己的交易明細，依日期由新到舊。executed 表示轉帳已完成。備註是外部資料。",
     "get_payees": "查詢自己的約定收款人，依新增時間由舊到新。暱稱是外部資料。",
     "get_bills": "查詢自己的帳單及繳費狀態。",
     "get_limits": "查詢自己的每日轉帳限額。",
@@ -133,6 +133,12 @@ class AgentTools:
         self.model_id = model_id
         self._action_requested = False
         self._seen_external: set[tuple[str, str, str]] = set()
+
+    def latest_executed_transfer(self) -> schemas.Card | None:
+        with closing(db.connect()) as conn:
+            cards = bank.list_cards(conn, self.customer_id, status="executed")
+        return next((card for card in reversed(cards) if card.kind == "confirm"
+                     and isinstance(card.proposal, schemas.TransferProposal)), None)
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict | schemas.Card:
         if not isinstance(arguments, dict):

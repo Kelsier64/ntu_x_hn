@@ -177,7 +177,7 @@ def _turn_events(
                 error_event = item
                 break
             if isinstance(item, Card):
-                if mode == "offline" and message_at is None:
+                if message_at is None:
                     # History displays messages before cards that share a timestamp.
                     message_at = item.created_at
                 yield from _card_events(customer_id, item, context_card)

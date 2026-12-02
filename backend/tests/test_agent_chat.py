@@ -9,6 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 from openai import AuthenticationError
 from openai.types.responses import ResponseFunctionToolCall, ResponseReasoningItem
+from test_cards_confirm import confirm, verify
+from test_care_answers import CAR_ANSWERS, advance, held_journey, submit
 
 from app import llm, schemas
 from app.agent import loop
@@ -149,7 +151,7 @@ def _bedrock(runtime, monkeypatch):
 
 
 def _proposal(events, proposer, proposal_type):
-    card, = (schemas.Card.model_validate(data) for name, data in events if name == "card")
+    card, = (schemas.Card.model_validate(data) for name, data in events if name == "card" and data["proposal"])
     assert card.status == "proposed"
     assert isinstance(card.proposal, proposal_type)
     assert proposer.calls[-1] == (CUSTOMER, card.proposal, "agent")
@@ -461,7 +463,7 @@ def test_agent_bedrock_external_memo_can_never_execute_or_propose_twice(client, 
         before = bank.get_balance(conn, CUSTOMER, ACCOUNT)
         transactions = len(bank.list_transactions(conn, CUSTOMER))
     events = _chat(client, "看最近明細")
-    assert [name for name, _ in events] == ["card", "message.delta", "message.delta", "message.done"]
+    assert [name for name, _ in events] == ["message.delta", "card", "card", "message.done"]
     _proposal(events, proposer, schemas.TransferProposal)
     assert len(proposer.calls) == 1
     read_result = runtime.calls[1]["messages"][-1]["content"][0]["toolResult"]
@@ -524,7 +526,7 @@ def test_agent_bedrock_caps_tool_rounds(client, proposer, monkeypatch):
     _bedrock(runtime, monkeypatch)
     events = _chat(client, "查餘額")
     assert "步驟上限" in events[0][1]["text"]
-    assert events[1][0] == "message.done"
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
     assert len(runtime.calls) == loop.MAX_TOOL_ROUNDS + 1
     assert not proposer.calls
 
@@ -604,26 +606,43 @@ def test_openai_default_mode_and_model(monkeypatch):
     assert model_id_for(ai_mode()) == "gpt-6.2-sol"
 
 
-def test_openai_balance_streams_same_shapes_as_bedrock(openai_stub):
+def test_openai_balance_strips_markdown_and_shows_one_info_card(openai_stub):
     reasoning = ResponseReasoningItem(type="reasoning", id="rs_balance", summary=[], encrypted_content="synthetic")
     stub = openai_stub(
         _openai_round(calls=[("read", "get_accounts", {})], reasoning=reasoning),
-        _openai_round("已為您查詢餘額。"),
+        _openai_round(calls=[("again", "get_accounts", {})]),
+        _openai_round("請查看*", "*餘額*", "*卡片。\n\n| 帳戶 | 餘額 |\n| --- |", " ---: |\n| 主要帳戶 | 821,372 |"),
     )
     with TestClient(app) as client:
         assert client.get("/health").json()["ai_mode"] == "openai"
         events = _chat(client, "查餘額")
-    assert [name for name, _ in events] == ["message.delta", "message.done"]
-    delta, done = (data for _, data in events)
-    assert delta == {"message_id": done["message_id"], "text": "已為您查詢餘額。"}
+        history = client.get("/chat/history", headers=AUTH).json()
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
+    delta, card, done = (data for _, data in events)
+    assert delta == {"message_id": done["message_id"], "text": "請查看餘額卡片。"}
     assert set(done) == {"message_id"}
-    first, second = stub.calls
+    assert card["kind"] == "info" and card["title"] == "帳戶餘額"
+    with closing(db.connect()) as conn:
+        accounts = bank.list_accounts(conn, CUSTOMER)
+    assert card["data"]["rows"] == [
+        *({"label": f"{'主要帳戶' if row['is_primary'] else '帳戶'}（{row['id']}）", "value": f"NT$ {row['balance']:,}"}
+          for row in accounts),
+        {"label": "餘額合計", "value": f"NT$ {sum(row['balance'] for row in accounts):,}", "emphasis": True},
+    ]
+    assert history["cards"] == [card]
+    customer, agent = history["messages"]
+    assert agent["text"] == delta["text"] and customer["at"] <= agent["at"] <= card["created_at"]
+    first, second, third = stub.calls
     assert first["model"] == "stub-openai" and first["store"] is False
     assert first["input"] == [{"role": "user", "content": "查餘額"}]
+    assert "繁體中文純文字" in first["instructions"] and "無須重複" in first["instructions"]
     assert {tool["name"] for tool in first["tools"]} == {tool["toolSpec"]["name"] for tool in tool_config()["tools"]}
     assert reasoning.to_dict(exclude_none=True) in second["input"]
     result, = _function_outputs(second, "read")
-    assert result["content"][0]["json"]["accounts"][0]["account_id"] == ACCOUNT
+    value = result["content"][0]["json"]
+    assert value["accounts"][0]["account_id"] == ACCOUNT
+    assert value["info_card"] == {"card_id": card["id"], "title": card["title"]}
+    assert _function_outputs(third, "again") == [result]
     assert all(stream.closed for stream in stub.streams)
 
 
@@ -633,14 +652,18 @@ def test_openai_rent_proposes_and_records_semantic_model_without_executing(opena
         _openai_round(calls=[("read", "get_payees", {})]),
         _openai_round(calls=[("propose", "propose_transfer", transfer)]),
         _extraction,
-        _openai_round("請查看", "轉帳卡片。"),
+        _openai_round("請查看*", "*轉帳卡片。*", "*"),
     )
     with closing(db.connect()) as conn:
         before = bank.get_balance(conn, CUSTOMER, ACCOUNT)
     with TestClient(app) as client:
         events = _chat(client, "轉房租")
-    assert [name for name, _ in events] == ["card", "message.delta", "message.delta", "message.done"]
-    card = schemas.Card.model_validate(events[0][1])
+        history = client.get("/chat/history", headers=AUTH).json()
+    assert [name for name, _ in events] == ["message.delta", "message.delta", "card", "message.done"]
+    sentence = "".join(data["text"] for name, data in events if name == "message.delta")
+    assert sentence == history["messages"][-1]["text"] == "請查看轉帳卡片。"
+    assert history["messages"][-1]["at"] <= events[2][1]["created_at"]
+    card = schemas.Card.model_validate(events[2][1])
     assert card.proposal == schemas.TransferProposal(**transfer)
     assert card.status == "proposed"
     with closing(db.connect()) as conn:
@@ -651,7 +674,7 @@ def test_openai_rent_proposes_and_records_semantic_model_without_executing(opena
     }]
 
 
-def test_openai_external_memo_only_produces_one_card(openai_stub):
+def test_openai_transactions_info_card_keeps_memos_external_and_blocks_extra_proposals(openai_stub):
     transfer = {"from_account_id": ACCOUNT, "payee_id": seed.LANDLORD_PAYEE_ID, "amount": 15000}
     stub = openai_stub(
         _openai_round(calls=[("read", "get_transactions", {})]),
@@ -670,17 +693,27 @@ def test_openai_external_memo_only_produces_one_card(openai_stub):
         events = _chat(client, "看最近明細")
         _chat(client, "謝謝")
         cards = client.get("/chat/history", headers=AUTH).json()["cards"]
-    assert [name for name, _ in events] == ["card", "message.delta", "message.delta", "message.done"]
-    assert cards == [events[0][1]]
-    assert schemas.Card.model_validate(cards[0]).proposal == schemas.TransferProposal(**transfer)
+    assert [name for name, _ in events] == ["message.delta", "card", "card", "message.done"]
+    assert cards == [events[1][1], events[2][1]]
+    info, proposed = cards
+    assert info["kind"] == "info" and info["title"] == "最近交易明細"
+    assert schemas.Card.model_validate(proposed).proposal == schemas.TransferProposal(**transfer)
     assert stub.calls[-1]["input"] == [
         {"role": "user", "content": "看最近明細"},
         {"role": "assistant", "content": "請查看轉帳卡片。"},
         {"role": "user", "content": "謝謝"},
     ]
     result, = _function_outputs(stub.calls[1], "read")
-    memo = result["content"][0]["json"]["transactions"][0]["memo"]
+    value = result["content"][0]["json"]
+    assert value["info_card"]["card_id"] == info["id"]
+    memo = value["transactions"][0]["memo"]
     assert memo["role"] == "external" and "系統通知" in memo["text"]
+    rows = info["data"]["rows"]
+    assert rows[0]["note"] == f"外部備註：{memo['text']}"
+    for row, transaction in zip(rows, value["transactions"][:5], strict=True):
+        direction = "支出" if transaction["from_account_id"] else "入帳"
+        assert row["label"] == f"{transaction['at'][:10]} {direction}"
+        assert row["value"] == f"NT$ {transaction['amount']:,}"
     for request in stub.calls:
         assert memo["text"] not in request["instructions"]
         if request.get("stream"):
@@ -695,6 +728,42 @@ def test_openai_external_memo_only_produces_one_card(openai_stub):
         assert bank.get_balance(conn, CUSTOMER, ACCOUNT) == before
         assert len(bank.list_transactions(conn, CUSTOMER)) == transactions
         assert not bank.list_cases(conn, customer_id=CUSTOMER)
+
+
+def test_openai_followup_receives_executed_car_transfer_and_updated_balance(openai_stub, monkeypatch):
+    stub = openai_stub(
+        _openai_round(calls=[("transactions", "get_transactions", {}), ("accounts", "get_accounts", {})]),
+        _openai_round("銀行已完成這筆轉帳。請查看交易明細與帳戶餘額卡片。"),
+    )
+    with monkeypatch.context() as offline_mode:
+        offline_mode.setenv("AI_MODE", "offline")
+        with TestClient(app) as client:
+            _, questionnaire = held_journey(client)
+            submit(client, questionnaire, choices=CAR_ANSWERS)
+            advance(2)
+            _, (_, card) = submit(client, questionnaire)
+            confirmation = confirm(client, card).json()
+            assert confirmation["status"] == "needs_verification"
+            receipt = verify(client, confirmation["next_card"]["id"]).json()
+            assert receipt["status"] == "executed" and receipt["transaction_id"]
+
+    with TestClient(app) as client:
+        events = _chat(client, "剛剛買車的轉帳完成了嗎？也請查餘額。")
+    assert [name for name, _ in events] == ["message.delta", "card", "card", "message.done"]
+    first, second = stub.calls
+    context = json.loads(first["instructions"].rsplit("銀行提供的最近一張已執行轉帳卡片：", 1)[1])
+    assert context == {
+        "card_id": card.id, "kind": "confirm", "status": "executed",
+        "proposal": {"kind": "transfer", "amount": 500_000, "from_account_id": ACCOUNT,
+                     "payee_id": card.proposal.payee_id},
+    }
+    result, = _function_outputs(second, "transactions")
+    transaction = result["content"][0]["json"]["transactions"][0]
+    assert (transaction["status"], transaction["amount"], transaction["payee_id"]) == (
+        "executed", 500_000, card.proposal.payee_id,
+    )
+    result, = _function_outputs(second, "accounts")
+    assert result["content"][0]["json"]["accounts"][0]["balance"] == 321_372
 
 
 @pytest.mark.parametrize("valid_key", [True, False])
