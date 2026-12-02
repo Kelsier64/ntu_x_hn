@@ -28,6 +28,36 @@ import { isActionable, type Answer, type Card, type CardOption, type Conversatio
 
 type Item = { kind: "msg"; msg: ConversationMessage } | { kind: "card"; id: string };
 const itemId = (item: Item) => item.kind === "msg" ? item.msg.id : item.id;
+const cooldownKey = (id: string) => `app.cooldown.acknowledged.${id}`;
+
+function storedAcknowledgement(card: Card): boolean {
+  try {
+    return card.kind === "cooldown" && localStorage.getItem(cooldownKey(card.id)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function historyItems(messages: ConversationMessage[], cards: Card[]): Item[] {
+  const chronological: (Item & { at: string })[] = [
+    // Tool results are kept for the model and audit trail (CONTRACTS 6).
+    ...messages.filter((m) => m.role === "customer" || m.role === "agent")
+      .map((m) => ({ kind: "msg" as const, msg: m, at: m.at })),
+    ...cards.map((c) => ({ kind: "card" as const, id: c.id, at: c.created_at })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const ordered: Item[] = [];
+  let replyIndex: number | undefined;
+  for (const { at: _at, ...item } of chronological) {
+    // History associates a reply with the preceding customer turn by timestamp.
+    if (item.kind === "msg" && item.msg.role === "agent" && replyIndex !== undefined) {
+      ordered.splice(replyIndex++, 0, item);
+    } else {
+      ordered.push(item);
+      if (item.kind === "msg" && item.msg.role === "customer") replyIndex = ordered.length;
+    }
+  }
+  return ordered;
+}
 
 function needsResponse(card: Card): boolean {
   return isActionable(card) && (card.required || ["cooldown", "questionnaire", "form", "verify"].includes(card.kind) ||
@@ -42,10 +72,14 @@ export default function CustomerApp() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const nextCustomerMessageId = useRef(0);
   const cardsChangedDuringSync = useRef<Set<string> | null>(null);
 
   const putCard = useCallback((card: Card) => {
     cardsChangedDuringSync.current?.add(card.id);
+    if (storedAcknowledgement(card)) {
+      setAcknowledged((ids) => ids.has(card.id) ? ids : new Set(ids).add(card.id));
+    }
     setCards((c) => {
       const current = c[card.id];
       // Chat, action responses and the live outbox can deliver the same card in either order.
@@ -78,13 +112,20 @@ export default function CustomerApp() {
   }, [putCard, refreshSummary]);
 
   const onEvent = useCallback(
-    (e: StreamEvent) => {
+    (e: StreamEvent, customerMessageId?: string) => {
       if (e.type === "message.delta") {
         const { message_id, text } = e.data as { message_id: string; text: string };
         setItems((list) => {
           const at = list.findIndex((i) => i.kind === "msg" && i.msg.id === message_id);
-          if (at < 0) return [...list, { kind: "msg", msg: { id: message_id, role: "agent", text, at: new Date().toISOString() } }];
           const next = [...list];
+          if (at < 0) {
+            // Cards can arrive before text on either the chat stream or the outbox.
+            const customerAt = customerMessageId ? list.findIndex((i) => itemId(i) === customerMessageId) : -1;
+            next.splice(customerAt < 0 ? next.length : customerAt + 1, 0, {
+              kind: "msg", msg: { id: message_id, role: "agent", text, at: new Date().toISOString() },
+            });
+            return next;
+          }
           const cur = next[at] as Extract<Item, { kind: "msg" }>;
           next[at] = { kind: "msg", msg: { ...cur.msg, text: cur.msg.text + text } };
           return next;
@@ -122,15 +163,10 @@ export default function CustomerApp() {
     history
       .then((h) => {
         if (lifetime.signal.aborted) return;
-        const merged: (Item & { at: string })[] = [
-          // "external" messages are tool results kept for the model and the audit trail, not chat (CONTRACTS 6).
-          ...h.messages
-            .filter((m) => m.role === "customer" || m.role === "agent")
-            .map((m) => ({ kind: "msg" as const, msg: m, at: m.at })),
-          ...h.cards.map((c) => ({ kind: "card" as const, id: c.id, at: c.created_at })),
-        ].sort((a, b) => a.at.localeCompare(b.at));
-        const loaded = merged.map(({ at: _at, ...i }) => i as Item);
+        const loaded = historyItems(h.messages, h.cards);
         const ids = new Set(loaded.map(itemId));
+        const saved = h.cards.filter(storedAcknowledgement);
+        if (saved.length) setAcknowledged((current) => new Set([...current, ...saved.map((card) => card.id)]));
         setCards((current) => ({ ...Object.fromEntries(h.cards.map((c) => [c.id, c])), ...current }));
         setItems((current) => [...loaded, ...current.filter((item) => !ids.has(itemId(item)))]);
       })
@@ -162,10 +198,11 @@ export default function CustomerApp() {
   const say = async (text: string, cardId: string | null = null, attachmentId?: string) => {
     setNotice(null);
     const messageText = text || "已附上截圖";
-    setItems((list) => [...list, { kind: "msg", msg: { id: `local-${Date.now()}`, role: "customer", text: messageText, at: new Date().toISOString() } }]);
+    const customerMessageId = `local-${++nextCustomerMessageId.current}`;
+    setItems((list) => [...list, { kind: "msg", msg: { id: customerMessageId, role: "customer", text: messageText, at: new Date().toISOString() } }]);
     setBusy(true);
     try {
-      await sendChat(text, cardId, onEvent, attachmentId);
+      await sendChat(text, cardId, (event) => onEvent(event, customerMessageId), attachmentId);
     } catch {
       setNotice("連線有點問題，請稍後再試。");
     } finally {
@@ -208,7 +245,14 @@ export default function CustomerApp() {
     handle(card, async () => {
       if (card.kind === "cooldown") {
         setAcknowledged((ids) => new Set(ids).add(card.id));
-        if (option.id === "acknowledge") return;
+        if (option.id === "acknowledge") {
+          try {
+            localStorage.setItem(cooldownKey(card.id), "1");
+          } catch {
+            /* Keep the acknowledgement in memory when storage is unavailable. */
+          }
+          return;
+        }
       }
       if (option.action === "confirm") {
         const r = await confirmCard(card);

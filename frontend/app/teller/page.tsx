@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { money } from "@/components/cards/CardView";
 import { IconAlert, IconCheck, IconClock, IconHeadset, IconShield, IconTransfer, IconUser } from "@/components/icons";
@@ -268,26 +268,32 @@ function CaseDetail({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (
         className={`overflow-hidden rounded-2xl border ${open ? "border-alert-600/30 bg-alert-50" : "border-line bg-surface"}`}
         aria-label="目前狀態與下一步"
       >
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded px-2 py-0.5 text-[0.75rem] font-semibold ${p.chip}`}>{p.label}</span>
-              <span className={`text-[0.8rem] font-semibold ${STATUS[c.status].tone}`}>{STATUS[c.status].label}</span>
-              <span className="text-[0.8rem] text-muted">
-                {c.customer_name}・案件 {c.id}
-              </span>
+        <div className="grid items-start gap-x-4 gap-y-1.5 px-5 py-4 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className={`rounded px-2 py-0.5 text-[0.75rem] font-semibold ${p.chip}`}>{p.label}</span>
+            <span className={`text-[0.8rem] font-semibold ${STATUS[c.status].tone}`}>{STATUS[c.status].label}</span>
+            <span className="wrap-anywhere text-[0.8rem] text-muted">
+              {c.customer_name}・案件 {c.id}
+            </span>
+          </div>
+          <dl className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.78rem] text-muted md:col-start-2 md:row-span-2 md:row-start-1 md:grid md:grid-cols-[auto_auto] md:gap-x-4 md:text-right">
+            <div className="flex gap-1 md:contents">
+              <dt>手法</dt>
+              <dd className="text-ink">{SCAM_TYPE[c.scam_type ?? "none"]}</dd>
             </div>
-            <h1 className={`mt-1.5 text-[1.3rem] font-semibold leading-snug ${open ? "text-alert-600" : ""}`}>{c.headline}</h1>
+            <div className="flex gap-1 md:contents">
+              <dt>分數（輔助）</dt>
+              <dd className="amount text-ink">{c.score}</dd>
+            </div>
+            <div className="flex gap-1 md:contents">
+              <dt>建案</dt>
+              <dd className="text-ink">{hhmm(c.created_at, true)}</dd>
+            </div>
+          </dl>
+          <div className="min-w-0">
+            <h1 className={`text-[1.3rem] font-semibold leading-snug ${open ? "text-alert-600" : ""}`}>{c.headline}</h1>
             <NextStep c={c} />
           </div>
-          <dl className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-0.5 text-right text-[0.78rem] text-muted">
-            <dt>手法</dt>
-            <dd className="text-ink">{SCAM_TYPE[c.scam_type ?? "none"]}</dd>
-            <dt>分數（輔助）</dt>
-            <dd className="amount text-ink">{c.score}</dd>
-            <dt>建案</dt>
-            <dd className="text-ink">{hhmm(c.created_at, true)}</dd>
-          </dl>
         </div>
       </section>
 
@@ -518,6 +524,7 @@ const PROPOSAL_CHANGED = "客戶已修改這筆交易，請重新檢視後再放
 
 function Actions({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: Case) => void }) {
   const open = c.status === "open";
+  const reasonLabelPrefix = useId();
   const [note, setNote] = useState("");
   const [verified, setVerified] = useState<string[]>([]);
   const [armReport, setArmReport] = useState(false);
@@ -591,6 +598,7 @@ function Actions({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: 
               <div className="mt-1.5 flex flex-wrap gap-2">
                 {concerns.map((r) => {
                   const on = verified.includes(r.code);
+                  const reasonLabelId = `${reasonLabelPrefix}-${r.code}`;
                   return (
                     <label
                       key={r.code}
@@ -600,12 +608,13 @@ function Actions({ c, mock, onChange }: { c: Case; mock: boolean; onChange: (c: 
                     >
                       <input
                         type="checkbox"
+                        aria-labelledby={reasonLabelId}
                         className="accent-brand-600"
                         checked={on}
                         onChange={() => setVerified((v) => (on ? v.filter((x) => x !== r.code) : [...v, r.code]))}
                       />
                       <span className="font-mono text-[0.72rem] text-muted">{r.code}</span>
-                      {r.text}
+                      <span id={reasonLabelId}>{r.text}</span>
                     </label>
                   );
                 })}
