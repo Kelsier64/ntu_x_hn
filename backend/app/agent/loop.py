@@ -9,15 +9,22 @@ from unicodedata import normalize
 from botocore.exceptions import BotoCoreError, ClientError
 
 from app.aws import WorkshopCredentialsError
-from app.cards import display, service as cards
 from app.llm import OPENAI_CREDENTIALS_MESSAGE, ModelProvider, ModelResponseError, OpenAICredentialsError, ToolHistory
 from app.privacy import ACCOUNT_NUMBER, CODE_ONLY, VERIFICATION_CODE
 from app.schemas import Card, ConversationMessage, StreamEvent
 
+from . import info
 from .tools import AgentTools, ToolError, tool_config
 
 MAX_TOOL_ROUNDS = 6
-INFO_TOOLS = {"get_accounts", "get_transactions"}
+_INFO_REQUESTS = {
+    "get_accounts": re.compile(
+        r"餘額|多少錢|還剩多少|多少存款|(?:查詢?|看|列出|有哪些)(?:我的|所有)?(?:銀行)?帳戶|^帳戶[?？。]?$"
+    ),
+    "get_transactions": re.compile(
+        r"明細|紀錄|記錄|最近的?交易|(?:查詢?|看|列出)(?:我的|所有)?交易|^(?:交易|最近)[?？。]?$"
+    ),
+}
 CARD_REPLY = "請查看本輪的卡片。"
 _EMPHASIS = re.compile(r"\*{2,}")
 _TABLE = re.compile(
@@ -71,7 +78,8 @@ def _model_messages(history: list[ConversationMessage]) -> tuple[list[dict], dic
 
 
 def _tool_result(
-    use: dict, tools: AgentTools, number_aliases: dict[str, str], info_cards: dict[str, Card],
+    use: dict, tools: AgentTools, number_aliases: dict[str, str],
+    requested_info: set[str], info_cards: dict[str, Card],
 ) -> tuple[dict, Card | None]:
     name = use["name"]
     result = {"toolUseId": use["toolUseId"]}
@@ -103,9 +111,14 @@ def _tool_result(
         result["content"] = [{"json": {"card_id": value.id, "kind": value.kind, "status": value.status}}]
         return {"toolResult": result}, value
     new_card = None
-    if name in INFO_TOOLS:
+    if name in requested_info:
         if name not in info_cards:
-            new_card = _info_card(name, arguments, value, tools.customer_id)
+            if name == "get_accounts":
+                new_card = info.balance_card(tools.customer_id, value["accounts"])
+            else:
+                new_card = info.transactions_card(
+                    tools.customer_id, value["transactions"], last_month=arguments.get("period") == "last_month",
+                )
             info_cards[name] = new_card
         value = {**value, "info_card": {"card_id": info_cards[name].id, "title": info_cards[name].title}}
     if name == "get_transactions":
@@ -115,26 +128,6 @@ def _tool_result(
         ]
     result["content"] = [{"json": value}]
     return {"toolResult": result}, new_card
-
-
-def _info_card(name: str, arguments: dict, value: dict, customer_id: str) -> Card:
-    rows = []
-    if name == "get_accounts":
-        accounts = value["accounts"]
-        for account in accounts:
-            label = "主要帳戶" if account["is_primary"] else "帳戶"
-            rows.append(display.row(f"{label}（{account['account_id']}）", f"NT$ {account['balance']:,}"))
-        rows.append(display.money("餘額合計", sum(account["balance"] for account in accounts)))
-        return cards.create_info_card(customer_id, "帳戶餘額", rows)
-
-    last_month = arguments.get("period") == "last_month"
-    for transaction in value["transactions"][:5]:
-        direction = "支出" if transaction["from_account_id"] else "入帳"
-        row = display.row(f"{transaction['at'][:10]} {direction}", f"NT$ {transaction['amount']:,}")
-        if transaction["memo"]:
-            row["note"] = f"外部備註：{transaction['memo']['text']}"
-        rows.append(row)
-    return cards.create_info_card(customer_id, "上個月交易明細" if last_month else "最近交易明細", rows)
 
 
 def _card_context(card: Card) -> dict:
@@ -150,6 +143,8 @@ def reply(
     history: list[ConversationMessage], tools: AgentTools, runtime: ModelProvider, model_id: str,
 ) -> Generator[str | Card | StreamEvent, None, None]:
     messages, number_aliases = _model_messages(history)
+    customer_text = normalize("NFKC", history[-1].text).strip() if history and history[-1].role == "customer" else ""
+    requested_info = {name for name, pattern in _INFO_REQUESTS.items() if pattern.search(customer_text)}
     config = tool_config()
     system = [{"text": SYSTEM_PROMPT}]
     if tools.context_card is not None:
@@ -195,7 +190,7 @@ def reply(
                 break
             results = []
             for call in turn.calls:
-                result, card = _tool_result(call, tools, number_aliases, info_cards)
+                result, card = _tool_result(call, tools, number_aliases, requested_info, info_cards)
                 results.append(result)
                 if card is not None:
                     queued_cards.append(card)

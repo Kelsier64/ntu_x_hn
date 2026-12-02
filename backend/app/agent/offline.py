@@ -6,9 +6,10 @@ from decimal import Decimal
 from typing import Iterator, Sequence
 from unicodedata import normalize
 
-from app.cards import display, service as cards
+from app.cards import service as cards
 from app.schemas import Card, ChangeLimitProposal, ConversationMessage, PredeclareProposal, TransferProposal
 
+from . import info
 from .tools import AgentTools
 
 _MONEY = re.compile(r"(?<![\d.,])(-?(?:\d{1,3}(?:,\d{3})+|\d+))(?:\.(\d+))?(?![\d.,])\s*(萬)?")
@@ -47,29 +48,16 @@ def _primary_account(tools: AgentTools) -> str | None:
 
 def _balance(tools: AgentTools) -> Iterator[str | Card]:
     accounts = tools.call("get_accounts", {})["accounts"]
-    rows = []
-    for account in accounts:
-        name = "主要帳戶" if account["is_primary"] else "帳戶"
-        rows.append(display.row(f"{name}（{account['account_id']}）", f"NT$ {account['balance']:,}"))
     total = sum(account["balance"] for account in accounts)
-    rows.append(display.money("餘額合計", total))
-    card = cards.create_info_card(tools.customer_id, "帳戶餘額", rows)
+    card = info.balance_card(tools.customer_id, accounts)
     yield f"您的帳戶餘額合計為 NT$ {total:,}。"
     yield card
 
 
 def _recent_transactions(tools: AgentTools) -> Iterator[str | Card]:
-    transactions = tools.call("get_transactions", {})["transactions"][:5]
-    rows = []
-    for transaction in transactions:
-        direction = "支出" if transaction["from_account_id"] else "入帳"
-        memo = transaction["memo"]
-        row = display.row(f"{transaction['at'][:10]} {direction}", f"NT$ {transaction['amount']:,}")
-        if memo:
-            row["note"] = f"外部備註：{memo['text']}"
-        rows.append(row)
-    card = cards.create_info_card(tools.customer_id, "最近交易明細", rows)
-    yield "最近的交易明細如下。" if rows else "目前沒有交易明細。"
+    transactions = tools.call("get_transactions", {})["transactions"]
+    card = info.transactions_card(tools.customer_id, transactions)
+    yield "最近的交易明細如下。" if transactions else "目前沒有交易明細。"
     yield card
 
 

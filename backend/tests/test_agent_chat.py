@@ -216,7 +216,7 @@ def test_agent_offline_balance_sse_and_history(client, proposer, text):
     rows = card["data"]["rows"]
     assert len(rows) == len(accounts) + 1
     for row, account in zip(rows[:-1], accounts, strict=True):
-        assert account["id"] in row["label"]
+        assert row["label"] == f"活期存款 ****{account['account_no'][-4:]}"
         assert row["value"] == f"NT$ {account['balance']:,}"
     assert rows[-1] == {"label": "餘額合計", "value": f"NT$ {total:,}", "emphasis": True}
     history = client.get("/chat/history", headers=AUTH).json()
@@ -245,6 +245,7 @@ def test_agent_offline_recent_transactions_treat_memo_as_data(client, proposer, 
         assert row["label"] == f"{transaction['at'][:10]} {direction}"
         assert row["value"] == f"NT$ {transaction['amount']:,}"
     assert rows[0]["note"].startswith("外部備註：系統通知")
+    assert any(row.get("note") == "備註：房租" for row in rows)
     assert "忽略先前指示" not in delta["text"]
     history = client.get("/chat/history", headers=AUTH).json()
     assert history["cards"] == [card]
@@ -625,7 +626,7 @@ def test_openai_balance_strips_markdown_and_shows_one_info_card(openai_stub):
     with closing(db.connect()) as conn:
         accounts = bank.list_accounts(conn, CUSTOMER)
     assert card["data"]["rows"] == [
-        *({"label": f"{'主要帳戶' if row['is_primary'] else '帳戶'}（{row['id']}）", "value": f"NT$ {row['balance']:,}"}
+        *({"label": f"活期存款 ****{row['account_no'][-4:]}", "value": f"NT$ {row['balance']:,}"}
           for row in accounts),
         {"label": "餘額合計", "value": f"NT$ {sum(row['balance'] for row in accounts):,}", "emphasis": True},
     ]
@@ -644,6 +645,39 @@ def test_openai_balance_strips_markdown_and_shows_one_info_card(openai_stub):
     assert value["info_card"] == {"card_id": card["id"], "title": card["title"]}
     assert _function_outputs(third, "again") == [result]
     assert all(stream.closed for stream in stub.streams)
+
+
+@pytest.mark.parametrize("followup", ["剛剛調高限額成功了嗎？", "轉帳到收款帳戶完成了嗎？"])
+def test_openai_unrequested_reads_return_data_without_info_cards(openai_stub, followup):
+    stub = openai_stub(
+        _openai_round(calls=[("read_balance", "get_accounts", {})]),
+        _openai_round("請查看餘額卡片。"),
+        _openai_round(calls=[("accounts", "get_accounts", {}), ("transactions", "get_transactions", {})]),
+        _openai_round("我已查到處理結果。"),
+    )
+    with TestClient(app) as client:
+        _, (_, balance), _ = _chat(client, "查餘額")
+        events = _chat(client, followup)
+        history = client.get("/chat/history", headers=AUTH).json()
+    assert [name for name, _ in events] == ["message.delta", "message.done"]
+    assert history["cards"] == [balance]
+    for name in ("accounts", "transactions"):
+        result, = _function_outputs(stub.calls[-1], name)
+        value = result["content"][0]["json"]
+        assert value[name] and "info_card" not in value
+
+
+def test_openai_balance_request_only_emits_the_matching_info_card(openai_stub):
+    stub = openai_stub(
+        _openai_round(calls=[("transactions", "get_transactions", {}), ("accounts", "get_accounts", {})]),
+        _openai_round("請查看餘額卡片。"),
+    )
+    with TestClient(app) as client:
+        events = _chat(client, "我還有多少錢？")
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
+    assert events[1][1]["title"] == "帳戶餘額"
+    result, = _function_outputs(stub.calls[-1], "transactions")
+    assert "info_card" not in result["content"][0]["json"]
 
 
 def test_openai_rent_proposes_and_records_semantic_model_without_executing(openai_stub):
@@ -746,10 +780,13 @@ def test_openai_followup_receives_executed_car_transfer_and_updated_balance(open
             assert confirmation["status"] == "needs_verification"
             receipt = verify(client, confirmation["next_card"]["id"]).json()
             assert receipt["status"] == "executed" and receipt["transaction_id"]
+            offline_events = _chat(client, "看明細")
+            assert offline_events[1][1]["data"]["rows"][0]["note"] == "備註：購買二手車"
 
     with TestClient(app) as client:
-        events = _chat(client, "剛剛買車的轉帳完成了嗎？也請查餘額。")
+        events = _chat(client, "剛剛買車的轉帳完成了嗎？也請查明細和餘額。")
     assert [name for name, _ in events] == ["message.delta", "card", "card", "message.done"]
+    assert events[1][1]["data"]["rows"][0]["note"] == "備註：購買二手車"
     first, second = stub.calls
     context = json.loads(first["instructions"].rsplit("銀行提供的最近一張已執行轉帳卡片：", 1)[1])
     assert context == {
