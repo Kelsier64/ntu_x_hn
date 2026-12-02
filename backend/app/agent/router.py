@@ -130,9 +130,12 @@ def _scam_option_reply(customer_id: str, card_id: str, text: str) -> Iterator[st
         yield "已為您聯絡真人行員，請稍候。" if text == REPORT_LABEL else "好的，如果還有疑問，我可以再協助您。"
 
 
-def _attachment_reply(tools: AgentTools, text: str, attachment_id: str) -> Iterator[Card | StreamEvent]:
+def _attachment_reply(tools: AgentTools, text: str, attachment_id: str) -> Iterator[str | Card | StreamEvent]:
     try:
-        yield tools.call("analyze_scam_content", {"text": text, "attachment_id": attachment_id})
+        if tools.mode == "offline":
+            yield from offline.reply(text, tools, attachment_id=attachment_id)
+        else:
+            yield tools.call("analyze_scam_content", {"text": text, "attachment_id": attachment_id})
     except ToolError as error:
         yield StreamEvent(type="error", data={"code": "attachment_unavailable", "message": str(error)})
 
@@ -152,8 +155,6 @@ def _turn_events(
         reply = _attachment_reply(tools, text, attachment_id)
     elif context_card is not None and context_card.kind == "scam_analysis" and text in (REPORT_LABEL, ACKNOWLEDGE_LABEL):
         reply = _scam_option_reply(customer_id, context_card.id, text)
-    elif mode == "offline":
-        reply = offline.reply(text, tools)
     else:
         with closing(db.connect()) as conn:
             history = bank.list_messages(conn, customer_id)
@@ -161,7 +162,10 @@ def _turn_events(
         if not turn_end:
             yield from _error("conversation_reset", "對話已重設，請重新送出您的訊息。")
             return
-        reply = loop.reply(history[:turn_end], tools, runtime, model_id)
+        if mode == "offline":
+            reply = offline.reply(text, tools, history=history[:turn_end - 1])
+        else:
+            reply = loop.reply(history[:turn_end], tools, runtime, model_id)
 
     message_id = f"m-{uuid4().hex}"
     chunks = []

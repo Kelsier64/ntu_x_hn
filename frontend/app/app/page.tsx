@@ -159,12 +159,15 @@ export default function CustomerApp() {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [items, cards, activeCardId]);
 
-  const say = async (text: string, cardId: string | null = null) => {
+  const say = async (text: string, cardId: string | null = null, attachmentId?: string) => {
     setNotice(null);
-    setItems((list) => [...list, { kind: "msg", msg: { id: `local-${Date.now()}`, role: "customer", text, at: new Date().toISOString() } }]);
+    const messageText = text || "已附上截圖";
+    setItems((list) => [...list, { kind: "msg", msg: { id: `local-${Date.now()}`, role: "customer", text: messageText, at: new Date().toISOString() } }]);
     setBusy(true);
     try {
-      await sendChat(text, cardId, onEvent);
+      await sendChat(text, cardId, onEvent, attachmentId);
+    } catch {
+      setNotice("連線有點問題，請稍後再試。");
     } finally {
       setBusy(false);
     }
@@ -298,7 +301,7 @@ export default function CustomerApp() {
           {busy ? <p className="pl-9 text-[0.8rem] text-faint">處理中…</p> : null}
         </div>
         {notice ? <p className="border-t border-hold-100 bg-hold-50 px-4 py-2 text-[0.85rem] text-hold-700">{notice}</p> : null}
-        <Composer onSend={(t) => say(t)} onShortcut={(s) => say(s)} />
+        <Composer onSend={(text, attachmentId) => say(text, null, attachmentId)} />
       </div>
     </div>
   );

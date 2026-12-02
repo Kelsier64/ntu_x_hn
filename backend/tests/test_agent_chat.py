@@ -283,6 +283,39 @@ def test_agent_offline_scam_check_shortcut_asks_for_message_or_screenshot(client
     assert not proposer.calls
 
 
+def test_agent_offline_scam_check_analyzes_next_pasted_message(client, proposer):
+    _chat(client, "這是詐騙嗎？")
+    events = _chat(client, "請先繳保證金才能出金。")
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
+    assert events[0][1]["text"]
+    assert events[1][1]["kind"] == "scam_analysis"
+    assert events[1][1]["data"]["level"] == "high"
+    assert not proposer.calls
+
+
+@pytest.mark.parametrize("text", [
+    "請到 https://example.invalid 查餘額",
+    "對方說：請找客服解除分期付款。",
+])
+def test_agent_offline_scam_check_recognizes_pasted_message_without_prompt(client, proposer, text):
+    events = _chat(client, text)
+    assert [name for name, _ in events] == ["message.delta", "card", "message.done"]
+    assert events[1][1]["kind"] == "scam_analysis"
+    assert not proposer.calls
+
+
+def test_agent_offline_scam_check_preserves_clear_intent_and_drops_old_prompt(client, proposer):
+    _chat(client, "這是詐騙嗎？")
+    other = _chat(client, "請先繳保證金才能出金。", headers=OTHER_AUTH)
+    assert [name for name, _ in other] == ["message.delta", "message.done"]
+    balance = _chat(client, "查餘額")
+    assert balance[1][0] == "card" and balance[1][1]["kind"] == "info"
+    assert "帳戶餘額" in balance[0][1]["text"]
+    later = _chat(client, "請先繳保證金才能出金。")
+    assert [name for name, _ in later] == ["message.delta", "message.done"]
+    assert not proposer.calls
+
+
 def test_agent_offline_suspected_fraud_shortcut_offers_teller_and_165(client, proposer):
     events = _chat(client, "我好像被騙了")
     assert [name for name, _ in events] == ["message.delta", "message.done"]

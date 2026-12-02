@@ -3,11 +3,11 @@
 import json
 import re
 from decimal import Decimal
-from typing import Iterator
+from typing import Iterator, Sequence
 from unicodedata import normalize
 
 from app.cards import display, service as cards
-from app.schemas import Card, ChangeLimitProposal, PredeclareProposal, TransferProposal
+from app.schemas import Card, ChangeLimitProposal, ConversationMessage, PredeclareProposal, TransferProposal
 
 from .tools import AgentTools
 
@@ -18,6 +18,12 @@ _NICKNAME = re.compile(r"(?:暱稱|備註名稱)\s*[:：]?\s*([^，,。\s]+)")
 _RENOVATION = ("裝潢", "裝修")
 _USED_CAR = ("賣車", "二手車", "中古車", "車商")
 _HELP = "我可以幫您查餘額、看明細、準備轉帳或繳費，也可以協助聯絡真人行員。"
+_SCAM_PROMPT = "請貼上您收到的訊息，或上傳截圖，我可以幫您查看。\n不要依對方指示操作轉帳，也不要提供驗證碼。"
+_PASTED_MESSAGE = re.compile(
+    r'https?://\S+|\bwww\.\S+|^(?:[「『>“]|".+")|(?:對方|他|她|客服)(?:說|傳來)|(?:收到|轉貼)(?:的)?(?:簡訊|訊息)\s*:',
+    re.IGNORECASE,
+)
+_BILL_COMMAND = re.compile(r"^(?:請|幫我|我要|我想|先|\s)*(?:繳(?:費|帳單|水電費|信用卡費)|付帳單)")
 
 
 def wants_human(text: str) -> bool:
@@ -191,10 +197,28 @@ def _edit_amount(text: str, tools: AgentTools, card: Card) -> Iterator[str | Car
     yield replacement
 
 
-def reply(text: str, tools: AgentTools) -> Iterator[str | Card]:
+def _analyze_scam(text: str, tools: AgentTools, attachment_id: str | None) -> Iterator[str | Card]:
+    arguments = {"text": text}
+    if attachment_id is not None:
+        arguments["attachment_id"] = attachment_id
+    card = tools.call("analyze_scam_content", arguments)
+    yield "請查看這則訊息的判讀結果。"
+    yield card
+
+
+def reply(
+    text: str, tools: AgentTools, *, history: Sequence[ConversationMessage] = (), attachment_id: str | None = None,
+) -> Iterator[str | Card]:
     text = normalize("NFKC", text).strip()
-    if re.match(r"^(?:請)?(?:先)?(?:不要|不用|不必|別)", text):
-        yield _HELP
+    previous = next((message for message in reversed(history) if message.role != "external"), None)
+    awaiting_paste = previous is not None and previous.role == "agent" and previous.text == _SCAM_PROMPT
+    if attachment_id is not None or _PASTED_MESSAGE.search(text):
+        yield from _analyze_scam(text, tools, attachment_id)
+    elif re.match(r"^(?:請)?(?:先)?(?:不要|不用|不必|別)", text):
+        if awaiting_paste:
+            yield from _analyze_scam(text, tools, attachment_id)
+        else:
+            yield _HELP
     elif wants_human(text):
         tools.call("escalate_to_human", {})
         yield "已為您聯絡真人行員，請稍候。"
@@ -211,7 +235,7 @@ def reply(text: str, tools: AgentTools) -> Iterator[str | Card]:
     elif text == "轉帳":
         yield _transfer_prompt(tools)
     elif text in ("這是詐騙嗎", "這是詐騙嗎?"):
-        yield "請貼上您收到的訊息，或上傳截圖，我可以幫您查看。\n不要依對方指示操作轉帳，也不要提供驗證碼。"
+        yield _SCAM_PROMPT
     elif text == "我好像被騙了":
         yield "我可以現在幫您聯絡真人行員。若您願意，請回覆「找真人」。也請立即撥打 165 反詐騙諮詢專線。"
     elif re.search(r"(?:新增|加一[個筆]|添加|設定).*(?:收款人|收款帳戶|約定帳戶|約定轉帳)", text):
@@ -224,7 +248,9 @@ def reply(text: str, tools: AgentTools) -> Iterator[str | Card]:
         yield from _transfer_to_recent_payee(text, tools, "付裝潢公司的款")
     elif any(word in text for word in ("轉", "付", "買")) and any(word in text for word in _USED_CAR):
         yield from _transfer_to_recent_payee(text, tools, "購買二手車")
-    elif "繳" in text or "付帳單" in text:
+    elif _BILL_COMMAND.match(text) or (not awaiting_paste and ("繳" in text or "付帳單" in text)):
         yield from _pay_bill(text, tools)
+    elif awaiting_paste:
+        yield from _analyze_scam(text, tools, attachment_id)
     else:
         yield _HELP

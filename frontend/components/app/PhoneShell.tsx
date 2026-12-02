@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { IconImage, IconMic, IconSend, IconShield } from "@/components/icons";
+import { ApiError, uploadImage } from "@/lib/api";
 
 /* Customer app chrome (DESIGN 12.1 /app): brand bar, balance strip, conversation, composer with shortcuts. */
 
@@ -76,7 +77,44 @@ export function Bubble({ role, children }: { role: "customer" | "agent" | "exter
   );
 }
 
-export function Composer({ onSend, onShortcut }: { onSend?: (text: string) => void; onShortcut?: (s: string) => void }) {
+export function Composer({ onSend }: { onSend?: (text: string, attachmentId?: string) => void }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [attachment, setAttachment] = useState<{ id: string; file: File } | null>(null);
+  const [preview, setPreview] = useState<string>();
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string>();
+
+  useEffect(() => {
+    if (!attachment) return;
+    const url = URL.createObjectURL(attachment.file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [attachment]);
+
+  const selectImage = async (file: File) => {
+    setUploading(true);
+    setUploadError(undefined);
+    try {
+      const { attachment_id } = await uploadImage(file);
+      setPreview(undefined);
+      setAttachment({ id: attachment_id, file });
+    } catch (error) {
+      const detail = error instanceof ApiError ? (error.body as { detail?: unknown } | null)?.detail : null;
+      setUploadError(typeof detail === "string" ? detail : "截圖上傳沒有完成，請再試一次。");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const send = (text: string) => {
+    if (!onSend || uploading || (!text && !attachment)) return false;
+    onSend(text, attachment?.id);
+    setAttachment(null);
+    setPreview(undefined);
+    setUploadError(undefined);
+    return true;
+  };
+
   return (
     <div className="border-t border-line bg-surface px-3 pb-4 pt-2">
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none]">
@@ -84,7 +122,8 @@ export function Composer({ onSend, onShortcut }: { onSend?: (text: string) => vo
           <button
             key={s}
             type="button"
-            onClick={() => onShortcut?.(s)}
+            onClick={() => send(s)}
+            disabled={uploading}
             className={`shrink-0 rounded-full border px-3 py-1 text-[0.8rem] ${
               s === "我好像被騙了" ? "border-hold-400/60 bg-hold-50 text-hold-700" : "border-line bg-paper text-muted hover:text-ink"
             }`}
@@ -93,25 +132,46 @@ export function Composer({ onSend, onShortcut }: { onSend?: (text: string) => vo
           </button>
         ))}
       </div>
+      {attachment ? (
+        <div className="mb-2 inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-paper px-2 py-1 text-[0.8rem] text-muted">
+          {preview ? <img src={preview} alt="" className="h-8 w-8 shrink-0 rounded object-cover" /> : null}
+          <span className="truncate">{attachment.file.name}</span>
+          <button type="button" aria-label="移除截圖" disabled={uploading} onClick={() => {
+            setAttachment(null);
+            setPreview(undefined);
+            setUploadError(undefined);
+          }} className="px-1 text-muted hover:text-ink">✕</button>
+        </div>
+      ) : null}
+      {uploading ? <p role="status" className="mb-2 text-[0.8rem] text-muted">截圖上傳中…</p> : null}
+      {uploadError ? <p role="alert" className="mb-2 text-[0.8rem] text-hold-700">{uploadError}</p> : null}
       <form
         className="flex items-center gap-1 rounded-2xl border border-line bg-paper px-2"
         onSubmit={(e) => {
           e.preventDefault();
           const input = e.currentTarget.elements.namedItem("msg") as HTMLInputElement;
-          if (input.value.trim()) {
-            onSend?.(input.value.trim());
-            input.value = "";
-          }
+          if (send(input.value.trim())) input.value = "";
         }}
       >
-        <button type="button" aria-label="上傳截圖" className="p-2 text-muted hover:text-brand-600">
+        <input
+          ref={picker}
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          hidden
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = "";
+            if (file) void selectImage(file);
+          }}
+        />
+        <button type="button" aria-label="上傳截圖" disabled={uploading} onClick={() => onSend && picker.current?.click()} className="p-2 text-muted hover:text-brand-600 disabled:opacity-50">
           <IconImage size={20} />
         </button>
         <input name="msg" placeholder="想做什麼？直接跟我說" className="min-h-11 flex-1 bg-transparent text-[0.95rem] outline-none placeholder:text-faint" />
         <button type="button" aria-label="語音輸入" className="p-2 text-muted hover:text-brand-600">
           <IconMic size={20} />
         </button>
-        <button type="submit" aria-label="送出" className="rounded-xl bg-brand-600 p-2 text-white hover:bg-brand-700">
+        <button type="submit" aria-label="送出" disabled={uploading} className="rounded-xl bg-brand-600 p-2 text-white hover:bg-brand-700 disabled:opacity-50">
           <IconSend size={18} />
         </button>
       </form>

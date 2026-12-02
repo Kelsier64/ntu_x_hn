@@ -170,6 +170,18 @@ def test_scam_tools_only_read_and_never_offer_or_reach_confirm(client):
             tools.call(name, {"customer_id": OTHER, "text": "這是什麼？", "query": "出金"})
 
 
+def test_scam_offline_chat_analyzes_attachment_without_caption(client):
+    attachment_id, _ = _upload(client)
+    response = client.post("/chat", headers=AUTH, json={"text": "", "attachment_id": attachment_id})
+    assert response.status_code == 200
+    delta, card_event, done = response.text.strip().split("\n\n")
+    assert delta.startswith("event: message.delta\n")
+    assert json.loads(delta.split("\ndata: ", 1)[1])["text"]
+    assert card_event.startswith("event: card\n") and done.startswith("event: message.done\n")
+    card = json.loads(card_event.split("\ndata: ", 1)[1])
+    assert card["kind"] == "scam_analysis" and card["data"]["level"] == "unavailable"
+
+
 @pytest.mark.parametrize(("label", "cases_created"), [("回報詐騙", 1), ("我知道了", 0)])
 def test_scam_chat_attachment_card_options(client, monkeypatch, label, cases_created):
     attachment_id, _ = _upload(client)

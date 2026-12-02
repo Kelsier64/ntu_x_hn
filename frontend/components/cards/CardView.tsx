@@ -395,11 +395,13 @@ function VerifyBody({
 }
 
 function ScamBody({ card }: { card: Card }) {
-  const level = card.data.level as "high" | "medium" | "low" | undefined;
+  const level = card.data.level;
   const signs = (card.data.signs as string[]) ?? [];
   const tone =
-    level === "high" ? "bg-hold-50 text-hold-700" : level === "medium" ? "bg-hold-50/60 text-hold-700" : "bg-ok-50 text-ok-600";
-  const label = level === "high" ? "很可能是詐騙" : level === "medium" ? "有可疑之處" : "沒有看到明顯詐騙特徵";
+    level === "high" ? "bg-hold-50 text-hold-700" : level === "medium" ? "bg-hold-50/60 text-hold-700"
+      : level === "low" ? "bg-ok-50 text-ok-600" : "bg-paper text-ink";
+  const label = level === "high" ? "很可能是詐騙" : level === "medium" ? "有可疑之處"
+    : level === "low" ? "沒有看到明顯詐騙特徵" : "目前沒辦法判讀這則內容";
   return (
     <div className="mt-3 space-y-3">
       <div className={`rounded-xl px-3 py-2.5 ${tone}`}>

@@ -33,7 +33,11 @@ export async function api<T>(path: string, init: RequestInit & { token?: string 
   const { token = tokenFor("customer"), headers, ...rest } = init;
   const res = await fetch(`/api${path}`, {
     ...rest,
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...headers },
+    headers: {
+      ...(rest.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      Authorization: `Bearer ${token}`,
+      ...headers,
+    },
   });
   const text = await res.text();
   let body: unknown = null;
@@ -84,11 +88,19 @@ export async function readEvents(res: Response, onEvent: (e: StreamEvent) => voi
   }
 }
 
-export async function sendChat(text: string, cardId: string | null, onEvent: (e: StreamEvent) => void): Promise<void> {
+export function uploadImage(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return api<{ attachment_id: string }>("/uploads", { method: "POST", body });
+}
+
+export async function sendChat(
+  text: string, cardId: string | null, onEvent: (e: StreamEvent) => void, attachmentId?: string,
+): Promise<void> {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenFor("customer")}` },
-    body: JSON.stringify(cardId ? { text, card_id: cardId } : { text }),
+    body: JSON.stringify({ text, card_id: cardId ?? undefined, attachment_id: attachmentId }),
   });
   if (!res.ok) {
     onEvent({ type: "error", data: { code: `http_${res.status}`, message: await res.text() } });
