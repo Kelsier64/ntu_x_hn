@@ -10,9 +10,10 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from app import schemas
-from app.bedrock import BedrockRuntime
 from app.cases import service as cases
+from app.config import AIMode
 from app.core import bank, clock, db
+from app.llm import ModelProvider
 
 from . import semantic
 
@@ -26,7 +27,7 @@ class Proposer(Protocol):
 
 class CardsProposer:
     def __init__(
-        self, *, mode: str = "offline", runtime: BedrockRuntime | None = None,
+        self, *, mode: AIMode = "offline", runtime: ModelProvider | None = None,
         model_id: str = "", message_id: str | None = None,
     ) -> None:
         self.mode = mode

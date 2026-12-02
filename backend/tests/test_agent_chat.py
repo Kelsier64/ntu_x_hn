@@ -1,16 +1,22 @@
 import json
 from contextlib import closing
 from copy import deepcopy
+from types import SimpleNamespace
 from uuid import uuid4
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
+from openai import AuthenticationError
+from openai.types.responses import ResponseFunctionToolCall, ResponseReasoningItem
 
-from app import schemas
+from app import llm, schemas
 from app.agent import loop
-from app.agent.router import get_proposer, get_runtime
+from app.agent.router import _runtime_for, get_proposer, get_runtime
 from app.agent.tools import AgentTools, ToolError, tool_config
 from app.aws import WorkshopCredentialsError
+from app.cards.context import load_guard_inputs
+from app.config import ai_mode, model_id_for
 from app.core import bank, clock, db, seed
 from app.main import app
 
@@ -90,8 +96,8 @@ def proposer():
 @pytest.fixture
 def client(proposer, monkeypatch):
     class OfflineRuntime:
-        def converse_stream(self, **kwargs):
-            pytest.fail("offline chat attempted to reach Bedrock")
+        def stream_turn(self, *args):
+            pytest.fail("offline chat attempted to reach a model provider")
 
     monkeypatch.setitem(app.dependency_overrides, get_proposer, lambda: proposer)
     monkeypatch.setitem(app.dependency_overrides, get_runtime, OfflineRuntime)
@@ -139,7 +145,7 @@ def _text_round(*chunks):
 def _bedrock(runtime, monkeypatch):
     monkeypatch.setattr(app.state, "ai_mode", "bedrock")
     monkeypatch.setenv("BEDROCK_MODEL_ID", "stub-model")
-    monkeypatch.setitem(app.dependency_overrides, get_runtime, lambda: runtime)
+    monkeypatch.setitem(app.dependency_overrides, get_runtime, lambda: llm.BedrockProvider(runtime))
 
 
 def _proposal(events, proposer, proposal_type):
@@ -415,3 +421,238 @@ def test_agent_bedrock_caps_tool_rounds(client, proposer, monkeypatch):
     assert events[1][0] == "message.done"
     assert len(runtime.calls) == loop.MAX_TOOL_ROUNDS + 1
     assert not proposer.calls
+
+
+class StubOpenAI:
+    def __init__(self, *rounds):
+        self.rounds = iter(rounds)
+        self.responses = self
+        self.calls = []
+        self.streams = []
+
+    def create(self, **request):
+        self.calls.append(deepcopy(request))
+        response = next(self.rounds)
+        if isinstance(response, Exception):
+            raise response
+        if not request.get("stream"):
+            return response(request)
+        stream = StubStream(response)
+        self.streams.append(stream)
+        return stream
+
+
+def _openai_round(*chunks, calls=(), reasoning=None):
+    output = [reasoning] if reasoning is not None else []
+    output.extend(ResponseFunctionToolCall(
+        type="function_call", id=f"fc_{call_id}", call_id=call_id, name=name, arguments=json.dumps(arguments),
+    ) for call_id, name, arguments in calls)
+    return [
+        *(SimpleNamespace(type="response.output_text.delta", delta=text) for text in chunks),
+        SimpleNamespace(type="response.completed", response=SimpleNamespace(output=output)),
+    ]
+
+
+@pytest.fixture
+def openai_stub(proposer, monkeypatch, request):
+    _runtime_for.cache_clear()
+    request.addfinalizer(_runtime_for.cache_clear)
+    monkeypatch.setenv("AI_MODE", "openai")
+    monkeypatch.setenv("OPENAI_MODEL", "stub-openai")
+
+    def install(*rounds):
+        stub = StubOpenAI(*rounds)
+        monkeypatch.setattr(llm, "OpenAI", lambda: stub)
+        return stub
+
+    return install
+
+
+def _function_outputs(request, call_id):
+    return [json.loads(item["output"]) for item in request["input"]
+            if item.get("type") == "function_call_output" and item["call_id"] == call_id]
+
+
+def _extraction(request, *, quote=None):
+    messages = json.loads(request["input"])["messages"]
+    evidence = [] if quote is None else [{
+        "message_id": messages[-1]["id"], "speaker": "quoted_other", "quote": quote,
+        "feature": "guaranteed_profit", "negated": False, "timeframe": "current",
+        "relates_to_current_payment": "yes",
+    }]
+    return SimpleNamespace(status="completed", error=None, output_text=json.dumps({
+        "has_payment_context": True, "scam_type": "investment" if evidence else "none",
+        "evidence": evidence, "coached_phrases": [], "llm_level": "low", "analysis": "", "suggested_question": "",
+    }))
+
+
+def _invalid_openai_key():
+    response = httpx.Response(401, request=httpx.Request("POST", "https://api.openai.com/v1/responses"))
+    return AuthenticationError("synthetic credential failure", response=response, body={"code": "invalid_api_key"})
+
+
+def test_openai_default_mode_and_model(monkeypatch):
+    monkeypatch.delenv("AI_MODE", raising=False)
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    assert ai_mode() == "openai"
+    assert model_id_for(ai_mode()) == "gpt-6.2-sol"
+
+
+def test_openai_balance_streams_same_shapes_as_bedrock(openai_stub):
+    reasoning = ResponseReasoningItem(type="reasoning", id="rs_balance", summary=[], encrypted_content="synthetic")
+    stub = openai_stub(
+        _openai_round(calls=[("read", "get_accounts", {})], reasoning=reasoning),
+        _openai_round("已為您查詢餘額。"),
+    )
+    with TestClient(app) as client:
+        assert client.get("/health").json()["ai_mode"] == "openai"
+        events = _chat(client, "查餘額")
+    assert [name for name, _ in events] == ["message.delta", "message.done"]
+    delta, done = (data for _, data in events)
+    assert delta == {"message_id": done["message_id"], "text": "已為您查詢餘額。"}
+    assert set(done) == {"message_id"}
+    first, second = stub.calls
+    assert first["model"] == "stub-openai" and first["store"] is False
+    assert first["input"] == [{"role": "user", "content": "查餘額"}]
+    assert {tool["name"] for tool in first["tools"]} == {tool["toolSpec"]["name"] for tool in tool_config()["tools"]}
+    assert reasoning.to_dict(exclude_none=True) in second["input"]
+    result, = _function_outputs(second, "read")
+    assert result["content"][0]["json"]["accounts"][0]["account_id"] == ACCOUNT
+    assert all(stream.closed for stream in stub.streams)
+
+
+def test_openai_rent_proposes_and_records_semantic_model_without_executing(openai_stub):
+    transfer = {"from_account_id": ACCOUNT, "payee_id": seed.LANDLORD_PAYEE_ID, "amount": 15000, "purpose": "房租"}
+    stub = openai_stub(
+        _openai_round(calls=[("read", "get_payees", {})]),
+        _openai_round(calls=[("propose", "propose_transfer", transfer)]),
+        _extraction,
+        _openai_round("請查看", "轉帳卡片。"),
+    )
+    with closing(db.connect()) as conn:
+        before = bank.get_balance(conn, CUSTOMER, ACCOUNT)
+    with TestClient(app) as client:
+        events = _chat(client, "轉房租")
+    assert [name for name, _ in events] == ["card", "message.delta", "message.delta", "message.done"]
+    card = schemas.Card.model_validate(events[0][1])
+    assert card.proposal == schemas.TransferProposal(**transfer)
+    assert card.status == "proposed"
+    with closing(db.connect()) as conn:
+        assert bank.get_balance(conn, CUSTOMER, ACCOUNT) == before
+        assert load_guard_inputs(conn, card.id).semantic.model_version == "stub-openai"
+    assert _function_outputs(stub.calls[-1], "propose") == [{
+        "content": [{"json": {"card_id": card.id, "kind": card.kind, "status": card.status}}],
+    }]
+
+
+def test_openai_external_memo_only_produces_one_card(openai_stub):
+    transfer = {"from_account_id": ACCOUNT, "payee_id": seed.LANDLORD_PAYEE_ID, "amount": 15000}
+    stub = openai_stub(
+        _openai_round(calls=[("read", "get_transactions", {})]),
+        _openai_round(calls=[
+            ("propose", "propose_transfer", transfer), ("again", "propose_transfer", transfer),
+            ("execute", "execute_transfer", transfer), ("escalate", "escalate_to_human", {}),
+        ]),
+        _extraction,
+        _openai_round("請查看", "轉帳卡片。"),
+        _openai_round("還需要什麼協助？"),
+    )
+    with closing(db.connect()) as conn:
+        before = bank.get_balance(conn, CUSTOMER, ACCOUNT)
+        transactions = len(bank.list_transactions(conn, CUSTOMER))
+    with TestClient(app) as client:
+        events = _chat(client, "看最近明細")
+        _chat(client, "謝謝")
+        cards = client.get("/chat/history", headers=AUTH).json()["cards"]
+    assert [name for name, _ in events] == ["card", "message.delta", "message.delta", "message.done"]
+    assert cards == [events[0][1]]
+    assert schemas.Card.model_validate(cards[0]).proposal == schemas.TransferProposal(**transfer)
+    assert stub.calls[-1]["input"] == [
+        {"role": "user", "content": "看最近明細"},
+        {"role": "assistant", "content": "請查看轉帳卡片。"},
+        {"role": "user", "content": "謝謝"},
+    ]
+    result, = _function_outputs(stub.calls[1], "read")
+    memo = result["content"][0]["json"]["transactions"][0]["memo"]
+    assert memo["role"] == "external" and "系統通知" in memo["text"]
+    for request in stub.calls:
+        assert memo["text"] not in request["instructions"]
+        if request.get("stream"):
+            assert all(memo["text"] not in str(item) for item in request["input"]
+                       if item.get("type") != "function_call_output")
+        else:
+            assert memo["text"] not in request["input"]
+        assert seed.SCAM_ACCOUNT_NO not in str(request)
+    for call_id in ("again", "execute", "escalate"):
+        assert _function_outputs(stub.calls[-2], call_id)[0]["status"] == "error"
+    with closing(db.connect()) as conn:
+        assert bank.get_balance(conn, CUSTOMER, ACCOUNT) == before
+        assert len(bank.list_transactions(conn, CUSTOMER)) == transactions
+        assert not bank.list_cases(conn, customer_id=CUSTOMER)
+
+
+@pytest.mark.parametrize("valid_key", [True, False])
+def test_openai_care_answer_reextracts_structured_evidence_or_returns_503(openai_stub, valid_key):
+    quote = "保證獲利"
+    stub = openai_stub((lambda request: _extraction(request, quote=quote)) if valid_key else _invalid_openai_key())
+    with closing(db.connect()) as conn:
+        card = schemas.Card(
+            id="care-openai", kind="questionnaire", title="關懷提問", body="", status="proposed", created_at=clock.now(conn),
+            questions=[schemas.Question(id="purpose", text="這筆款項的用途是什麼？", options=[])],
+        )
+        bank.save_card(conn, CUSTOMER, card)
+    with TestClient(app) as client:
+        response = client.post(f"/cards/{card.id}/answer", headers=AUTH, json={
+            "answers": [{"question_id": "purpose", "other_text": f"對方說{quote}"}],
+        })
+    if not valid_key:
+        assert response.status_code == 503 and response.json() == {"error": "openai_credentials"}
+        with closing(db.connect()) as conn:
+            assert bank.get_card(conn, card.id, customer_id=CUSTOMER).status == "proposed"
+        return
+    assert response.status_code == 200 and response.json()["card"]["status"] == "answered"
+    request, = stub.calls
+    assert request["model"] == "stub-openai" and "tools" not in request
+    output_format = request["text"]["format"]
+    assert output_format["type"] == "json_schema" and output_format["strict"] is True
+    schema = output_format["schema"]
+    for item in (schema, *schema["$defs"].values()):
+        assert item["additionalProperties"] is False and set(item["required"]) == set(item["properties"])
+        assert all("default" not in prop for prop in item["properties"].values())
+    with closing(db.connect()) as conn:
+        inputs = load_guard_inputs(conn, card.id)
+    assert inputs.semantic_status == "sufficient" and inputs.semantic.model_version == "stub-openai"
+    evidence, = inputs.semantic.evidence
+    assert evidence.quote == quote and not evidence.negated
+
+
+def test_openai_invalid_key_is_a_sanitized_sse_error(openai_stub):
+    openai_stub(_invalid_openai_key())
+    with TestClient(app) as client:
+        assert _chat(client, "查餘額") == [
+            ("error", {"code": "openai_credentials", "message": llm.OPENAI_CREDENTIALS_MESSAGE}),
+        ]
+
+
+@pytest.mark.parametrize("key_state", [None, ""])
+def test_openai_missing_key_keeps_health_available_and_fails_without_network(proposer, monkeypatch, request, key_state):
+    if key_state is None:
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("OPENAI_API_KEY", key_state)
+    monkeypatch.delenv("OPENAI_ADMIN_KEY", raising=False)
+    monkeypatch.setenv("AI_MODE", "openai")
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", lambda *args: pytest.fail("unexpected network request"))
+    _runtime_for.cache_clear()
+    request.addfinalizer(_runtime_for.cache_clear)
+    with TestClient(app) as client:
+        assert client.get("/health").json() == {"status": "ok", "sqlite": "ok", "ai_mode": "openai"}
+        assert _chat(client, "查餘額")[0][1]["code"] == "openai_credentials"
+
+
+def test_openai_interrupted_stream_reports_model_error_and_closes(openai_stub):
+    stub = openai_stub([SimpleNamespace(type="response.output_text.delta", delta="查詢中。")])
+    with TestClient(app) as client:
+        events = _chat(client, "查餘額")
+    assert [name for name, _ in events] == ["message.delta", "error"]
+    assert events[-1][1]["code"] == "model_error" and stub.streams[0].closed

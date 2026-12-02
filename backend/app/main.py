@@ -14,6 +14,7 @@ from .cases.router import router as cases_router
 from .core import db, seed
 from .demo.router import router as demo_router
 from .events import router as events_router, watch_cooldowns
+from .llm import OpenAICredentialsError
 from .verify.router import router as verify_router
 
 load_config()
@@ -48,6 +49,11 @@ app.include_router(agent_router)
 @app.exception_handler(WorkshopCredentialsError)
 async def credentials_error(request: Request, error: WorkshopCredentialsError):
     return JSONResponse(status_code=503, content={"detail": str(error), "error": "aws_credentials"})
+
+
+@app.exception_handler(OpenAICredentialsError)
+async def openai_credentials_error(request: Request, error: OpenAICredentialsError):
+    return JSONResponse(status_code=503, content={"error": "openai_credentials"})
 
 
 @app.get("/health")

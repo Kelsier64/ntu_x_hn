@@ -9,9 +9,10 @@ from pydantic import BaseModel
 
 from app import schemas as s
 from app.aws import WorkshopCredentialsError
-from app.bedrock import BedrockRuntime
+from app.config import AIMode
 from app.guard.semantic import COACHED_CUES, evidence_source, quote_matches
 from app.guard.settings import RULES
+from app.llm import ModelProvider
 
 OFFLINE_VERSION = "offline-semantic-v1"
 FEATURES = {
@@ -69,22 +70,13 @@ def _output_schema():
     return schema
 
 
-def _bedrock(messages, runtime, model_id):
-    response = runtime.converse(
-        modelId=model_id,
-        system=[{"text": _SYSTEM}],
-        messages=[{"role": "user", "content": [{"text": json.dumps({
-            "messages": [message.model_dump(include={"id", "role", "text"}) for message in messages],
-        }, ensure_ascii=False)}]}],
-        inferenceConfig={"temperature": 0, "maxTokens": 1600},
-        outputConfig={"textFormat": {"type": "json_schema", "structure": {"jsonSchema": {
-            "name": "payment_evidence", "schema": json.dumps(_output_schema()),
-        }}}},
-    )
-    if response["stopReason"] != "end_turn":
-        raise ValueError("incomplete semantic extraction")
-    blocks = response["output"]["message"]["content"]
-    return Extraction.model_validate_json("".join(block["text"] for block in blocks if "text" in block))
+def _model_extract(messages, runtime: ModelProvider, model_id: str) -> Extraction:
+    prompt = json.dumps({
+        "messages": [message.model_dump(include={"id", "role", "text"}) for message in messages],
+    }, ensure_ascii=False)
+    return Extraction.model_validate_json(runtime.structured_json(
+        model_id, _SYSTEM, prompt, "payment_evidence", _output_schema(),
+    ))
 
 
 def _offline(messages):
@@ -128,13 +120,18 @@ def _offline(messages):
 
 
 def extract(
-    messages: list[s.ConversationMessage], mode: str, runtime: BedrockRuntime, model_id: str,
+    messages: list[s.ConversationMessage], mode: AIMode, runtime: ModelProvider | None, model_id: str,
 ) -> tuple[s.SemanticResult | None, s.SemanticStatus]:
     sources = {message.id: message for message in messages if evidence_source(message)}
     if not sources:
         return None, "no_context"
     try:
-        raw = _offline(sources.values()) if mode == "offline" else _bedrock(list(sources.values()), runtime, model_id)
+        if mode == "offline":
+            raw = _offline(sources.values())
+        elif runtime is not None:
+            raw = _model_extract(sources.values(), runtime, model_id)
+        else:
+            return None, "failed"
     except (BotoCoreError, ClientError, WorkshopCredentialsError, TimeoutError, ValueError, KeyError, TypeError):
         return None, "failed"
     if not raw.has_payment_context and not (raw.evidence or raw.coached_phrases):

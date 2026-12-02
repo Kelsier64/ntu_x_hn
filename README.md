@@ -1,6 +1,6 @@
 # 防詐守門網銀 Agent
 
-專案設計見 [docs/DESIGN.md](docs/DESIGN.md)，開發分工與時程見 [docs/PLAN.md](docs/PLAN.md)。目前開發骨架提供 Next.js 首頁、FastAPI `/health`、本機 SQLite 與獨立的 AWS 檢查指令。預設以 `offline` 啟動，適合先開發交易和守門層。
+專案設計見 [docs/DESIGN.md](docs/DESIGN.md)，開發分工與時程見 [docs/PLAN.md](docs/PLAN.md)。網銀助理的對話和付款背景判讀預設使用 OpenAI，可切換到 Bedrock 或離線腳本模式。
 
 ## Windows 本機開發
 
@@ -9,10 +9,17 @@
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 if (-not (Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
-New-Item -ItemType Directory -Force .aws-local | Out-Null
 uv sync --directory backend --locked
 npm --prefix frontend ci
 ```
+
+在專案根目錄的 `.env` 填入 `OPENAI_API_KEY`。可執行下列指令，用合成資料檢查模型的工具呼叫、串流回覆和 JSON 結構化輸出：
+
+```powershell
+uv run --directory backend --locked python -m app.check_openai
+```
+
+無 API key 時，可設定 `AI_MODE=offline` 啟動腳本化回應。若要使用 Workshop 的模型，設定 `AI_MODE=bedrock` 並完成下方的 AWS 帳號確認。
 
 在兩個 PowerShell 終端分別啟動 API 與前端：
 
@@ -34,7 +41,9 @@ npm --prefix frontend run dev
 
 | 位置 | 鍵 | 用途 |
 | --- | --- | --- |
-| `.env` | `AI_MODE` | `offline` 為預設值。`bedrock` 會檢查模型與區域設定，模型連線由獨立指令驗證。 |
+| `.env` | `AI_MODE` | 預設 `openai`，可切換為 `bedrock` 或 `offline`。 |
+| `.env` | `OPENAI_API_KEY` | OpenAI API key。缺少或無效時，首次模型呼叫會回傳 `openai_credentials`。 |
+| `.env` | `OPENAI_MODEL` | OpenAI 模型 ID，預設 `gpt-6.2-sol`。 |
 | `.env` | `SQLITE_PATH` | 預設 `.cache/data/demo.sqlite3`，相對於專案根目錄。 |
 | `.env` | `AWS_PROFILE` | `ntu-hn-workshop`，競賽臨時憑證的專用 profile。 |
 | `.env` | `AWS_SHARED_CREDENTIALS_FILE` | 預設 `.aws-local/credentials`，相對於專案根目錄。 |
@@ -45,10 +54,10 @@ npm --prefix frontend run dev
 
 ## AWS Workshop 帳號確認
 
-2026-12-01 已在競賽帳號的 `us-west-2` 實測 Claude Haiku 4.5（`us.anthropic.claude-haiku-4-5-20251001-v1:0`）。Bedrock Converse 的圖片輸入、工具呼叫、串流與 JSON Schema 輸出均通過。Knowledge Bases、Guardrails、Transcribe、Polly、App Runner 與 EC2 的檢查涵蓋列舉權限。應用目前提供健康檢查，對話與工具迴圈由後續功能接入。
+2026-12-01 已在競賽帳號的 `us-west-2` 實測 Claude Haiku 4.5（`us.anthropic.claude-haiku-4-5-20251001-v1:0`）。Bedrock Converse 的圖片輸入、工具呼叫、串流與 JSON Schema 輸出均通過。Knowledge Bases、Guardrails、Transcribe、Polly、App Runner 與 EC2 的檢查涵蓋列舉權限。
 
 1. 由報名信箱持有人完成 Workshop Studio 的 Email OTP 登入。從 **AWS account access → Get AWS CLI credentials** 取得短效憑證，並確認指派的 AWS 帳號 ID 和工作 Region。 [AWS Workshop Studio 登入說明](https://catalog.workshops.aws/containers/en-US/setup/workshop-studio/setup)
-2. 將三個欄位寫入 `.aws-local/credentials`。如果 AWS 顯示的範例以 `[default]` 開頭，改為下方的 profile 標題。填入 `.env` 的 `AWS_REGION` 和 `AWS_WORKSHOP_ACCOUNT_ID`。
+2. 建立 `.aws-local/` 目錄，將三個欄位寫入 `.aws-local/credentials`。如果 AWS 顯示的範例以 `[default]` 開頭，改為下方的 profile 標題。填入 `.env` 的 `AWS_REGION` 和 `AWS_WORKSHOP_ACCOUNT_ID`。
 
    ```ini
    [ntu-hn-workshop]

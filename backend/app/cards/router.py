@@ -1,6 +1,5 @@
 from contextlib import closing
 import json
-import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -10,8 +9,9 @@ from starlette.concurrency import run_in_threadpool
 from app import schemas as s
 from app.agent.router import ChatRequest, get_proposer, get_runtime, run_turn
 from app.agent.tools import Proposer
-from app.bedrock import BedrockRuntime
+from app.config import model_id_for
 from app.core import bank, db
+from app.llm import ModelProvider, OpenAICredentialsError
 
 from . import actions, answers, storage, uploads
 from .auth import Customer
@@ -23,7 +23,7 @@ router = APIRouter()
 def answer(
     card_id: str, body: s.AnswerRequest, request: Request, customer_id: Customer,
     proposer: Annotated[Proposer, Depends(get_proposer)],
-    runtime: Annotated[BedrockRuntime, Depends(get_runtime)],
+    runtime: Annotated[ModelProvider, Depends(get_runtime)],
 ) -> answers.AnswerResult:
     mode = request.app.state.ai_mode
     if body.free_text is not None:
@@ -33,7 +33,7 @@ def answer(
                 raise actions.conflict()
     if body.answers or body.free_text is None:
         result = answers.submit(
-            customer_id, card_id, body.answers, mode=mode, runtime=runtime, model_id=os.getenv("BEDROCK_MODEL_ID", ""),
+            customer_id, card_id, body.answers, mode=mode, runtime=runtime, model_id=model_id_for(mode),
         )
         if body.free_text is None:
             return result
@@ -42,6 +42,8 @@ def answer(
         next_cards = {}
     for event in run_turn(ChatRequest(text=body.free_text, card_id=card_id), customer_id, proposer, mode, runtime):
         if event.type == "error":
+            if event.data["code"] == "openai_credentials":
+                raise OpenAICredentialsError
             raise HTTPException(422, event.data["message"])
         if event.type in {"card", "card.updated"} and event.data["id"] != card_id:
             card = s.Card.model_validate(event.data)

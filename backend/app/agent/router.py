@@ -1,7 +1,6 @@
 """Authenticated chat, SSE serialization, and conversation history."""
 
 import json
-import os
 from collections.abc import Iterator
 from contextlib import closing
 from functools import cache
@@ -15,7 +14,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict
 
 from app.bedrock import BedrockRuntime
+from app.config import AIMode, model_id_for
 from app.core import bank, clock, db
+from app.llm import BedrockProvider, ModelProvider, OpenAIProvider
 from app.schemas import Card, ConversationMessage, StreamEvent
 
 from . import loop, offline
@@ -43,8 +44,12 @@ def get_proposer() -> Proposer:
 
 
 @cache
-def get_runtime() -> BedrockRuntime:
-    return BedrockRuntime()
+def _runtime_for(mode: AIMode) -> ModelProvider:
+    return OpenAIProvider() if mode == "openai" else BedrockProvider(BedrockRuntime())
+
+
+def get_runtime(request: Request) -> ModelProvider:
+    return _runtime_for(request.app.state.ai_mode)
 
 
 def _customer(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]) -> str:
@@ -99,10 +104,10 @@ def _card_events(customer_id: str, card: Card, context_card: Card | None) -> Ite
 
 
 def _turn_events(
-    customer_id: str, customer_message_id: str, text: str, proposer: Proposer, mode: str, runtime: BedrockRuntime,
+    customer_id: str, customer_message_id: str, text: str, proposer: Proposer, mode: AIMode, runtime: ModelProvider,
     context_card: Card | None,
 ) -> Iterator[StreamEvent]:
-    model_id = os.getenv("BEDROCK_MODEL_ID", "")
+    model_id = model_id_for(mode)
     if type(proposer) is CardsProposer:
         proposer = CardsProposer(mode=mode, runtime=runtime, model_id=model_id, message_id=customer_message_id)
     tools = AgentTools(customer_id, proposer, can_escalate=offline.wants_human(text), context_card=context_card)
@@ -151,7 +156,7 @@ def _turn_events(
 
 
 def run_turn(
-    body: ChatRequest, customer_id: str, proposer: Proposer, mode: str, runtime: BedrockRuntime,
+    body: ChatRequest, customer_id: str, proposer: Proposer, mode: AIMode, runtime: ModelProvider,
 ) -> Iterator[StreamEvent]:
     text = normalize("NFKC", body.text).strip()
     if CODE_ONLY.fullmatch(text) or VERIFICATION_CODE.search(text):
@@ -175,7 +180,7 @@ def run_turn(
 def chat(
     body: ChatRequest, request: Request, customer_id: Customer,
     proposer: Annotated[Proposer, Depends(get_proposer)],
-    runtime: Annotated[BedrockRuntime, Depends(get_runtime)],
+    runtime: Annotated[ModelProvider, Depends(get_runtime)],
 ) -> StreamingResponse:
     events = run_turn(body, customer_id, proposer, request.app.state.ai_mode, runtime)
     return StreamingResponse(map(_encode, events), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
