@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>防詐守門網銀 Agent：一頁簡介</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 297mm; height: 210mm; overflow: hidden;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    color: #1d2733; background: #ffffff;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { padding: 9mm 11mm 7mm; height: 210mm; display: flex; flex-direction: column; }
+  header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #0f5c4d; padding-bottom: 3mm; }
+  header h1 { margin: 0; font-size: 21pt; letter-spacing: .5pt; color: #0f3d35; }
+  header .sub { font-size: 10pt; color: #4b5866; }
+  .tagline { margin: 3mm 0 3mm; font-size: 14pt; font-weight: 700; color: #0f3d35; }
+  .tagline em { font-style: normal; color: #b4441f; }
+  .cols { flex: 1; display: grid; grid-template-columns: 1fr 1.25fr 1.2fr 1fr; gap: 4.5mm; min-height: 0; }
+  .col { border: 1px solid #d6dde3; border-radius: 3mm; padding: 4mm 4mm 3.5mm; display: flex; flex-direction: column; gap: 2.6mm; background: #fbfcfd; }
+  .col h2 { margin: 0; font-size: 12.5pt; color: #0f5c4d; display: flex; gap: 2mm; align-items: baseline; }
+  .col h2 .n { display: inline-block; width: 6mm; height: 6mm; line-height: 6mm; text-align: center; border-radius: 50%; background: #0f5c4d; color: #fff; font-size: 9.5pt; flex: none; }
+  p, li { font-size: 8.9pt; line-height: 1.5; margin: 0; }
+  ul { margin: 0; padding-left: 4.2mm; display: flex; flex-direction: column; gap: 1.4mm; }
+  .big { font-size: 11pt; font-weight: 700; line-height: 1.45; color: #1d2733; }
+  .warn { background: #fdf1ec; border-left: 3px solid #b4441f; padding: 2mm 2.5mm; border-radius: 1mm; }
+  .note { font-size: 7.4pt; color: #5d6976; line-height: 1.4; margin-top: auto; }
+  /* flow */
+  .flow { display: flex; flex-direction: column; gap: 1.3mm; }
+  .step { border: 1px solid #9fb8b1; background: #fff; border-radius: 1.6mm; padding: 1.6mm 2.4mm; font-size: 8.9pt; line-height: 1.4; }
+  .step b { color: #0f3d35; }
+  .arrow { text-align: center; color: #7d8b97; font-size: 8pt; line-height: 1; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; }
+  .step.ok { border-color: #8fbf9a; background: #f1f8f2; }
+  .step.risk { border-color: #e0a58f; background: #fdf4f0; }
+  .step.agent { border-style: dashed; }
+  /* numbers */
+  .kpi { display: flex; align-items: baseline; gap: 2mm; }
+  .kpi .v { font-size: 22pt; font-weight: 800; color: #0f5c4d; line-height: 1; }
+  .kpi .v.from { color: #8a96a2; font-size: 15pt; }
+  .kpi .lbl { font-size: 8.8pt; color: #3c4855; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.4pt; }
+  th, td { border-bottom: 1px solid #e1e6ea; padding: 1.1mm 1.2mm; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #4b5866; font-weight: 600; background: #eef2f4; }
+  tr.hl td { font-weight: 700; color: #0f3d35; background: #eaf4f1; }
+  .ctrl { display: grid; grid-template-columns: auto 1fr; gap: 1mm 2mm; font-size: 8.9pt; line-height: 1.4; }
+  .ctrl .k { font-weight: 700; color: #0f5c4d; white-space: nowrap; }
+  footer { display: flex; justify-content: space-between; font-size: 8pt; color: #5d6976; margin-top: 2.5mm; flex: none; }
+  th { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>防詐守門網銀 Agent</h1>
+    <div class="sub">NTU × 華南 金融科技黑客松 2026 ・ 賽道 2 AI 金融信任與安全 ・ 虛構品牌「示範銀行」，全部為合成資料</div>
+  </header>
+  <div class="tagline">Agent 讓轉帳變得很順，<em>也讓被騙變得很順</em>。我們只在有風險的地方把摩擦加回來。</div>
+
+  <div class="cols">
+    <!-- 1 問題 -->
+    <section class="col">
+      <h2><span class="n">1</span>問題</h2>
+      <p class="big">OTP 證明是本人在操作，<br>不證明沒被騙。</p>
+      <ul>
+        <li>被騙的人一定會按確認、輸入 OTP，而且通常被教過話術：說「付裝潢公司」「給家人」，不會自己講出「老師保證獲利」。</li>
+        <li>用自然語言操作的網銀 Agent 讓付款更快，也讓受騙者更快把錢轉出去。</li>
+        <li>Agent 本身也可能被入帳備註、截圖裡夾帶的指令影響。</li>
+      </ul>
+      <p class="warn">所以問題不是要不要問「是不是被騙」，而是：<b>付款前把疑慮落到可核實的資料上，Agent 也繞不過去。</b></p>
+    </section>
+
+    <!-- 2 怎麼做 -->
+    <section class="col">
+      <h2><span class="n">2</span>怎麼做</h2>
+      <div class="flow">
+        <div class="step agent"><b>Agent 只能提案</b>：「把 50 萬轉給新收款人」。沒有執行工具，權限只有讀取與提案。</div>
+        <div class="arrow">▼</div>
+        <div class="step"><b>防詐守門層</b>（Agent 繞不過）：①硬性限制 ②規則分數（新收款人、大額、24 小時內調高限額…，看整段操作旅程）③ LLM 判讀對話，只抽出有引述的證據</div>
+        <div class="arrow">▼</div>
+        <div class="split">
+          <div class="step ok"><b>低風險</b><br>確認卡＋OTP，順順完成</div>
+          <div class="step risk"><b>高風險</b><br>冷靜期＋選項式問題卡</div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="step risk"><b>核驗比對</b>：客戶說「付裝潢公司」，銀行核驗戶名是個人 → 收款關係待核實（R11），轉行員，帳務不動</div>
+        <div class="arrow">▼</div>
+        <div class="step"><b>行員單筆放行</b>／信任聯絡人通知；疑慮解除後回到確認卡，客戶自己按</div>
+      </div>
+      <p class="note">LLM 負責理解，規則負責決定：等級由程式依通過檢查的證據計算，LLM 不能單獨放行。拿掉 LLM，主線詐騙場景結果一樣，LLM 讓系統少誤擋、問得更準、行員更快。</p>
+    </section>
+
+    <!-- 3 繞不過＋數字 -->
+    <section class="col">
+      <h2><span class="n">3</span>繞不過＋數字</h2>
+      <div class="ctrl">
+        <span class="k">403</span><span>Agent 的憑證呼叫確認端點一律被拒，只有客戶在銀行介面才能確認</span>
+        <span class="k">綁定</span><span>卡片綁定交易內容與版本，改金額、換收款人就要重來</span>
+        <span class="k">一次</span><span>重送、同時確認兩張卡都只扣款一次，確認時再評估一次</span>
+      </div>
+      <div class="kpi" style="margin-top:1mm">
+        <span class="v from">10/11</span><span class="lbl">→</span><span class="v">4/11</span>
+      </div>
+      <p class="lbl" style="font-size:8.8pt">受騙情境最後真的把錢轉出去的筆數：只看單筆金額（V1）對比完整守門層（V4）</p>
+      <table>
+        <tr><th>版本（保留組）</th><th>受騙出款</th><th>正常介入</th></tr>
+        <tr><td>V1 只看單筆金額</td><td>10/11</td><td>3/10</td></tr>
+        <tr><td>V2 ＋操作旅程</td><td>10/11</td><td>6/10</td></tr>
+        <tr><td>V3 ＋問題卡、關鍵字</td><td>8/11</td><td>8/10</td></tr>
+        <tr class="hl"><td>V4 ＋LLM 語意證據</td><td>4/11</td><td>7/10</td></tr>
+      </table>
+      <p style="font-size:8.6pt">在相同正常交易介入率（30%）下比較，期望出款率從 91% 降到 68%。介入成本照實列出：正常交易 10 筆有 7 筆多了 OTP、提問或暫緩，9 筆最後完成。</p>
+      <p class="note">合成測試集，是可重現的評估框架，不是實際攔截率。案例改寫自 165 與金管會公開案例，標籤由沒寫規則的隊友獨立標註；保留組詐騙 11、正常 10、系統 5 筆，樣本小，95% 信賴區間寬。政策 B＝冷靜期後符合條件就重新評估（R16，接受剩餘風險）；說法一致的受騙者會被 R16 放行，代價照實報告。</p>
+    </section>
+
+    <!-- 4 能落地 -->
+    <section class="col">
+      <h2><span class="n">4</span>能落地</h2>
+      <ul>
+        <li><b>對照金管會代理 AI 諮詢文件</b>：治理頁逐項列出控制措施；每個判斷都留稽核紀錄（規則、分數、證據、版本、行員處置）。</li>
+        <li><b>既有偵測系統當輸入</b>：銀行現有的交易風險等級接進守門層，不取代；我們加上對話證據、核驗比對與 Agent 繞不過的確認。</li>
+        <li><b>接得上臨櫃流程</b>：暫緩有原因與解除條件、不會自己消失；行員單筆單次放行；信任聯絡人預設只收最少資訊、不能解除暫緩。</li>
+        <li><b>誤擋可恢復</b>：買二手車這類合理大額付款，答完問題卡、冷靜期內沒有新操作，就回到確認卡自己完成，不用找行員。</li>
+      </ul>
+      <p class="note">目前使用模擬帳務與合成情資；R01–R03 以簡化版代替銀行既有規則。模型可切換 OpenAI／AWS Bedrock，離線模式也能演完全部流程。</p>
+    </section>
+  </div>
+
+  <footer>
+    <span>Demo：客戶端 /app ・ 行員端 /teller ・ 聯絡人 /contact ・ 治理 /governance</span>
+    <span>GitHub：<b>github.com/Kelsier64/ntu_x_hn</b></span>
+  </footer>
+</div>
+</body>
+</html>
