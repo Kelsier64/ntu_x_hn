@@ -35,8 +35,11 @@ function Invoke-Task([string]$Name, [hashtable]$Options, [string]$ExpectedError)
     if ($exitCode -ne 0 -or $result -notcontains 'fake Codex answer') {
         throw "$Name failed (exit ${exitCode}): $result"
     }
+    $log = Get-Content -LiteralPath (Join-Path $out 'codex.log') -Raw
+    if (($log -match 'service_tier="?priority') -eq [bool]$Options.NoFast) {
+        throw "$Name should pass Fast mode (service_tier=priority) unless -NoFast is given."
+    }
     if ($Options.Resume) {
-        $log = Get-Content -LiteralPath (Join-Path $out 'codex.log') -Raw
         if ($log -notmatch "fake Codex args: exec resume $($Options.Resume) ") {
             throw "$Name did not resume the requested CLI session."
         }
@@ -89,9 +92,12 @@ exit 0
         Invoke-Task "$landing-missing-on-resume" $options 'requires -Landing main or -Landing pr'
     }
 
+    $fixtureSessionId = [guid]::NewGuid().ToString()
+    $null = Invoke-Task 'no-fast' @{ Mode = 'write'; Topic = 'fixture-main'; Landing = 'main'; NoFast = $true }
+    $fixtureSessionId = [guid]::NewGuid().ToString()  # 'unrecorded' needs a session with no landing file
     Invoke-Task 'missing-on-start' @{ Mode = 'write'; Topic = 'fixture-main' } 'requires -Landing main or -Landing pr'
     Invoke-Task 'unrecorded' @{ Mode = 'write'; Topic = 'fixture-main'; Landing = 'main'; Resume = $fixtureSessionId } 'no landing choice recorded'
-    Write-Output 'PASS: both landing choices, same-choice resumes, and refusal of missing or mismatched choices'
+    Write-Output 'PASS: Fast mode by default and off with -NoFast, both landing choices, same-choice resumes, and refusal of missing or mismatched choices'
 } finally {
     $resolved = (Resolve-Path -LiteralPath $fixture).Path
     if ($resolved -eq $fixture -and (Split-Path -Parent $resolved) -eq $tempRoot) {

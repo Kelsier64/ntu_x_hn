@@ -31,6 +31,10 @@ Model defaults to gpt-6.2-sol. -Effort (medium, high or xhigh) is required, so
 the caller picks it per task instead of inheriting ~/.codex/config.toml;
 with -Model gpt-6-luna it defaults to xhigh.
 
+Runs use Fast mode (service_tier="priority") by default, whatever
+~/.codex/config.toml says. -NoFast drops the override, so the tier comes from
+config.toml.
+
 Exit code: 0 when Codex finished; otherwise Codex's exit code, or 1 for a setup error.
 
 .EXAMPLE
@@ -45,6 +49,7 @@ param(
     [string]$Model = 'gpt-6.2-sol',
     [ValidateSet('', 'medium', 'high', 'xhigh')][string]$Effort = '',
     [switch]$ForceResume,
+    [switch]$NoFast,
     [switch]$Locate,
     [ValidateSet('main', 'pr')][string]$Landing
 )
@@ -267,6 +272,8 @@ $codexArgs += @('-c', 'web_search="live"', '--skip-git-repo-check', '-o', $answe
 if ($Mode -ne 'write') { $codexArgs += '--ephemeral' }
 if ($Model) { $codexArgs += @('-m', $Model) }
 if ($Effort) { $codexArgs += @('-c', "model_reasoning_effort=`"$Effort`"") }
+# Fast mode is the "priority" service tier in the Codex CLI.
+if (-not $NoFast) { $codexArgs += @('-c', 'service_tier="priority"') }
 $codexArgs += '-'
 
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -299,7 +306,8 @@ $searches = @(Select-String -Path $log -Pattern '^web search: .+').Count
 $tokens = Select-String -Path $log -Pattern '^tokens used' -Context 0, 1 | Select-Object -Last 1 |
     ForEach-Object { ($_.Context.PostContext -join '').Trim() }
 if (-not $tokens) { $tokens = 'unknown' }
-Write-Output ("Codex {0} | {1} | tokens used: {2} | web searches: {3} | log: {4}" -f $Mode, ($header -join ' | '), $tokens, $searches, $log)
+$speed = if ($NoFast) { 'speed: config.toml' } else { 'speed: fast' }
+Write-Output ("Codex {0} | {1} | {5} | tokens used: {2} | web searches: {3} | log: {4}" -f $Mode, ($header -join ' | '), $tokens, $searches, $log, $speed)
 
 if ($code -ne 0 -or -not (Test-Path $answer) -or -not (Get-Content -Raw $answer)) {
     Write-Output "Codex failed (exit $code). Last log lines:"

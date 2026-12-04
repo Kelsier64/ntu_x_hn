@@ -51,6 +51,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/agent/codex-task.ps1
   - `medium`: small well-specified fixes, doc edits, and mechanical work that has to stay on sol. Extra effort only adds thinking time.
   - `high`: ordinary features, bug fixes with a known cause, tests, refactors in one system, reviews.
   - `xhigh`: cross-module work, the guard layer, the confirm endpoint's concurrency guarantees, hard bugs with an unknown cause, anything a wrong guess would make expensive.
+- Every run uses Fast mode by default: the script passes `service_tier="priority"` (the Codex CLI's name for Fast) whatever `~/.codex/config.toml` says, and the header shows `speed: fast`. Pass `-NoFast` only when the user asks for standard speed; the tier then comes from `config.toml`.
 - Wall time follows output volume. Split bulk work across parallel runs with disjoint files, and leave shared fix-ups (such as cross-file links) to one small final run. For docs-only work, say in the brief: no setup, no tests.
 - A new worktree has no `node_modules` or venv; the contract tells Codex to run `scripts/test.ps1 -Setup` once. It also has no `.env`, so Codex always runs offline.
 - The contract tells Codex to run long commands in the foreground without polling, to test with `-TestFilter`, and to run the full suite at most once at the end. A report that shows otherwise is a brief or contract problem; raise it.
