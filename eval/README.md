@@ -10,7 +10,7 @@ uv run --directory backend --locked python ../eval/run.py
 
 ## 資料與標註
 
-48 個合成案例涵蓋 24 個詐騙、15 個正常付款、9 個系統情境。公開報導與案例金額記錄於來源清冊。重播固定使用合成收款人、帳戶與金額。保留組另外使用跨日分筆、交友儲值贖回、財力證明、事後更正等劇本。調規則的人只看調整組。由未參與編寫或調整規則的隊友獨立查看案例內容，在 `label` 填 `fraud`、`normal` 或 `system`。可先隱藏 `draft_label`、`semantic` 及既有評估結果。`system` 用於技術情境，無交易真偽標籤。留空時重播採 `draft_label`，JSON 逐筆列出來源。案例欄位見[案例格式](cases/README.md)，來源盤點見[來源說明](sources/README.md)。
+48 個合成案例涵蓋 24 個詐騙、15 個正常付款、9 個系統情境。公開報導與案例金額記錄於來源清冊。重播固定使用合成收款人、帳戶與金額。保留組另外使用跨日分筆、交友儲值贖回、財力證明、事後更正等劇本。調規則的人只看調整組。標註者須未參與編寫或調整規則，獨立查看案例內容，在 `label` 填 `fraud`、`normal` 或 `system`；本版由一個新開的 Codex 工作階段標註，未經人工複核（見[標註紀錄](cases/README.md#標註紀錄)）。可先隱藏 `draft_label`、`semantic` 及既有評估結果。`system` 用於技術情境，無交易真偽標籤。留空時重播採 `draft_label`，JSON 逐筆列出來源。案例欄位見[案例格式](cases/README.md)，來源盤點見[來源說明](sources/README.md)。
 
 ## 重播與比較
 
